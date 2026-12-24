@@ -1,85 +1,65 @@
-// src/services/geminiService.ts
-import { GoogleGenAI } from "@google/genai";
 import { User } from "../types";
-
-// =======================================================
-// GET CLIENT (works for Vite + Vercel)
-// =======================================================
-const getAiClient = () => {
-  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-
-  if (!apiKey) {
-    console.error("❌ Gemini API Key missing");
-    return null;
-  }
-
-  return new GoogleGenAI({ apiKey });
-};
-
-// =======================================================
-// MAIN MESSAGE FUNCTION
-// =======================================================
-export const generateSystemMessage = async (
-  context: "LOGIN" | "LEVEL_UP" | "FAILURE" | "ADVICE" | "REMINDER" | "PENALTY",
+import { moves, dayKey } from "./training";
+export async function generateSystemMessage(
+  context: string,
   user: User,
-  userQuery?: string
-): Promise<string> => {
-  const ai = getAiClient();
-  if (!ai) return "SYSTEM ERROR: API KEY NOT FOUND.";
-
-  const modelId = "gemini-2.5-flash";
-
-  // SYSTEM TONE
-  const baseSystemInstruction = `
-    You are "The System" from Solo Leveling.
-    You speak coldly, robotically, and with authority.
-    Always call the user "Player".
-    Keep responses short unless giving advice.
-    Use RPG terms like Stats, Daily Quest, Penalty Zone, Level Up.
-  `;
-
-  // PROMPT SELECTION
-  let prompt = "";
-
-  switch (context) {
-    case "LOGIN":
-      prompt = `Player ${user.username} logged in. Level ${user.level}. Welcome them and remind them of today's Daily Quest.`;
-      break;
-
-    case "LEVEL_UP":
-      prompt = `Player reached Level ${user.level}. Provide a system-style level-up announcement.`;
-      break;
-
-    case "FAILURE":
-      prompt = `Player failed the Daily Quest. Warn them about the Penalty Zone.`;
-      break;
-
-    case "ADVICE":
-      prompt = `Player asked: "${userQuery}". Give RPG-themed fitness advice in under 100 words.`;
-      break;
-
-    case "REMINDER":
-      prompt = `Daily Quest unfinished. Issue a short threatening reminder about Penalty Mode.`;
-      break;
-
-    case "PENALTY":
-      prompt = `Player triggered Penalty Mode. Describe it in a dramatic, dangerous Solo Leveling tone.`;
-      break;
-  }
-
-  // GEMINI REQUEST
+  query = "",
+) {
+  const plan = user.history.find((h) => h.date === dayKey())?.plan;
+  const task = plan?.items.find((x) => x.count < x.goal);
+  const cue = task
+    ? moves[task.id][0] +
+      " • " +
+      (task.goal - task.count) +
+      " remaining. " +
+      moves[task.id][1]
+    : "Open today’s gate to choose your session, or rest if you’re done.";
+  if (context === "LEVEL_UP")
+    return (
+      "Level " +
+      user.level +
+      " unlocked • " +
+      user.title +
+      " • 3 stat points earned."
+    );
+  if (context !== "ADVICE") return cue;
+  if (/pain|dizz|hurt|injur|sick|chest/i.test(query))
+    return "Stop the session. Seek qualified medical advice. For urgent symptoms, contact local emergency services.";
+  const ai = (window as any).LanguageModel;
   try {
-    const result = await ai.models.generateContent({
-      model: modelId,
-      contents: prompt,
-      config: {
-        systemInstruction: baseSystemInstruction,
-      },
-    });
-
-    return result.text || "SYSTEM: CONNECTION UNSTABLE.";
-  } catch (err) {
-    console.error("❌ Gemini API Error:", err);
-    return "SYSTEM: OFFLINE.";
-  }
-};
+    if (ai && (await ai.availability()) === "available") {
+      const model = await ai.create();
+      try {
+        return (
+          "Device AI • " +
+          (await model.prompt(
+            "You are a concise, supportive training guide. No medical advice, punishment, or demands. Respect rest. Answer in under 50 words. Player level " +
+              user.level +
+              ". Current task: " +
+              cue +
+              " Question: " +
+              query.slice(0, 400),
+            { signal: AbortSignal.timeout(12000) },
+          ))
+        );
+      } finally {
+        model.destroy();
+      }
+    }
+  } catch {}
+  if (/tired|rest|easy|easier/i.test(query))
+    return "Choose Recovery before starting, reduce your targets or take today off. No penalty.";
+  if (/level|rank|title|xp/i.test(query))
+    return (
+      "Level " +
+      user.level +
+      " • " +
+      user.title +
+      ". " +
+      (user.requiredXp - user.currentXp) +
+      " XP to advance. A daily clear earns 150 XP."
+    );
+  if (/camera|track/i.test(query))
+    return "Select a camera exercise and show the full movement in frame. Use the minus button to correct an extra rep.";
+  return "Training guide • " + cue + " Ask about recovery, camera or XP.";
+}

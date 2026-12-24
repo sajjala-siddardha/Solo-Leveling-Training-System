@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Solo Leveling • Quest Focus",
+  "version": "1.0.1",
+  "description": "Optional daily pause for YouTube and Instagram on this browser. End at any time.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://*.youtube.com/*",
+    "https://*.instagram.com/*",
+    "https://youtu.be/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_popup": "focus.html",
+    "default_title": "Quest Focus"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://hunter-training-244333393.web.app/*",
+        "https://sololevelingfit.web.app/*"
+      ],
+      "js": [
+        "quest.js"
+      ]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "focus.html"
+      ],
+      "matches": [
+        "https://*.youtube.com/*",
+        "https://*.instagram.com/*",
+        "https://youtu.be/*"
+      ]
+    }
+  ]
+}

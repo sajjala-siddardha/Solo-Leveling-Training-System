@@ -1,0 +1,319 @@
+.market {
+  width: min(880px, 96vw);
+  max-width: 96vw;
+  margin: auto;
+  max-height: 92dvh;
+  border: 1px solid #4a527f;
+  background: #0a0f23;
+  color: white;
+  border-radius: 22px;
+  overscroll-behavior: contain;
+  overflow: hidden;
+  font-family: Inter, sans-serif;
+}
+.market::backdrop {
+  background: #020514dd;
+  backdrop-filter: blur(9px);
+}
+body:has(.market[open]) {
+  overflow: hidden;
+}
+.market header,
+.marketTabs,
+.filters,
+.deal,
+.statLine,
+.itemActions,
+.exchangeBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.market header {
+  padding: 18px 24px;
+  background: linear-gradient(105deg, #242450, #11162f);
+  border-bottom: 1px solid #41476b;
+}
+.market header div,
+.deal div {
+  flex: 1;
+}
+.market h2,
+.deal h3 {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: clamp(20px, 4vw, 30px);
+}
+.market small {
+  color: var(--tone, #8beaff);
+  letter-spacing: 0.12em;
+  font: 11px monospace;
+  text-transform: uppercase;
+}
+.market b,
+.exchangeBar b {
+  color: #ffdb84;
+}
+.market header button {
+  font-size: 28px;
+  width: 40px;
+}
+.market button {
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+.market button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.market button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.rack {
+  padding: 18px 24px 32px;
+  overflow: auto;
+  max-height: calc(92dvh - 100px);
+  overscroll-behavior: contain;
+}
+.marketTabs button,
+.filters button,
+.itemActions button,
+.exchangeBar button {
+  border: 1px solid #3d476e;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: #17213c;
+  font-size: 14px;
+  font-weight: 600;
+}
+.marketTabs button {
+  flex: 1;
+}
+.market button[aria-pressed="true"],
+.itemActions .buy {
+  background: #8af4ed;
+  color: #0b1430;
+}
+.market p,
+.loadout button,
+.market s {
+  font-size: 13px;
+  color: #a9b7d1;
+}
+.market [data-rarity="Common"] {
+  --tone: #becce8;
+}
+.market [data-rarity="Rare"] {
+  --tone: #54d8ff;
+}
+.market [data-rarity="Epic"] {
+  --tone: #cd96ff;
+}
+.market [data-rarity="Legendary"] {
+  --tone: #ffbd51;
+}
+.relic {
+  height: 92px;
+  width: 100%;
+  margin: 5px auto;
+  color: var(--tone);
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--tone) 40%, transparent));
+}
+.deal,
+.loadout {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid #524577;
+  background: linear-gradient(110deg, #262151, #151b34);
+  width: 100%;
+  text-align: left;
+}
+.deal .relic {
+  width: 23%;
+  transform: rotate(-12deg);
+}
+.deal span {
+  font-size: 24px;
+}
+.filters {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+.filters button {
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.shelves button,
+.loadout button,
+.showpiece {
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      ellipse at 50% 35%,
+      color-mix(in srgb, var(--tone, #657297) 18%, transparent),
+      transparent 70%
+    ),
+    #11172e;
+  border: 1px solid color-mix(in srgb, var(--tone, #8089a6) 40%, transparent);
+  padding: 14px;
+  text-align: left;
+}
+.shelves strong,
+.shelves b {
+  display: block;
+  font-size: 14px;
+}
+.shelves b {
+  padding-top: 10px;
+}
+.shelves button:hover,
+.deal:hover,
+.exchangeBar button:hover {
+  transform: translateY(-3px);
+  border-color: var(--tone, #83f4e0);
+}
+.shelves button:hover .relic {
+  transform: scale(1.1);
+}
+.loadout > div {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+}
+.loadout button {
+  font-size: 10px;
+  text-align: center;
+  padding: 4px;
+}
+.loadout span,
+.loadout svg {
+  display: block;
+  height: 38px;
+  line-height: 38px;
+  margin: auto;
+}
+.itemDetail {
+  max-width: 480px;
+  margin: auto;
+  padding: 16px 0;
+}
+.back {
+  color: #a5d4ff;
+  font-size: 14px;
+}
+.showpiece {
+  margin: 14px 0;
+  text-align: center;
+}
+.showpiece .relic {
+  height: 150px;
+}
+.statLine {
+  justify-content: space-between;
+  text-transform: capitalize;
+  border-bottom: 1px solid #373756;
+  padding: 10px 0;
+}
+.statLine em {
+  margin-left: 18px;
+}
+.itemActions {
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.itemActions button {
+  flex: auto;
+}
+.market .lootNotice {
+  padding: 12px 16px;
+  border-left: 3px solid #7cffdc;
+  background: #15353b;
+  color: #acffed;
+  margin-top: 14px;
+}
+.exchangeBar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 12px auto;
+  padding: 12px;
+  border: 1px solid #333f62;
+  background: #101830;
+  border-radius: 16px;
+}
+.exchangeBar button {
+  flex: auto;
+}
+.exchangeBar button:first-child {
+  color: #ffdb84;
+  background: #302743;
+}
+.exchangeBar button:last-child {
+  color: #89f2ea;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .showpiece .relic,
+  .deal .relic {
+    animation: floatRelic 3s ease-in-out infinite alternate;
+  }
+  .lootNotice {
+    animation: acquire 0.4s ease-out;
+  }
+  @keyframes floatRelic {
+    to {
+      transform: translateY(-6px) rotate(5deg);
+    }
+  }
+  @keyframes acquire {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .shelves {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .market header,
+  .rack {
+    padding: 14px;
+  }
+  .loadout > div {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .market header {
+    gap: 6px;
+  }
+  .shelves button {
+    padding: 10px;
+  }
+  .market header b {
+    font-size: 13px;
+  }
+  .deal {
+    padding: 10px;
+  }
+  .marketTabs button,
+  .exchangeBar button {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .filters button {
+    padding: 9px;
+    font-size: 11px;
+  }
+  .exchangeBar {
+    gap: 6px;
+  }
+}

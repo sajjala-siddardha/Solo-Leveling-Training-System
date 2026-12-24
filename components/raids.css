@@ -1,0 +1,164 @@
+.huntTabs,
+.moves,
+.gateGrid {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.huntTabs button,
+.raid article,
+.newName input,
+.bonusCard {
+  border: 1px solid #404878;
+  border-radius: 15px;
+  padding: 14px;
+  background: #161d37;
+  color: #dae2ff;
+}
+.huntTabs button[aria-pressed="true"] {
+  background: #88f3eb;
+  color: #060d21;
+  font-weight: bold;
+}
+.raid h2,
+.newName h2 {
+  font-size: clamp(26px, 4vw, 40px);
+  letter-spacing: -0.05em;
+  font-weight: 800;
+}
+.raid h3 {
+  font-size: 19px;
+  font-weight: 800;
+  margin: 6px 0;
+}
+.raid summary,
+.raid button,
+.bonusCard button {
+  margin: 10px 4px 4px 0;
+}
+.raid article {
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      color-mix(in srgb, currentColor 14%, transparent),
+      transparent 65%
+    ),
+    #0d1226;
+  text-align: center;
+}
+.raid article b,
+.moves span {
+  display: block;
+  font: 12px monospace;
+  color: #ffe09c;
+  margin-top: 5px;
+}
+.raid article small {
+  color: inherit;
+}
+.beast {
+  width: 116px;
+  max-width: 100%;
+  margin: auto;
+  filter: drop-shadow(
+    0 0 10px color-mix(in srgb, currentColor 45%, transparent)
+  );
+}
+.encounter {
+  display: flex;
+  gap: 5%;
+  align-items: center;
+  color: var(--aura);
+  margin: 15px 0;
+}
+.encounter .beast {
+  width: 32%;
+  margin: 0;
+  max-width: 210px;
+}
+.life {
+  margin: 14px 0;
+  font: 14px monospace;
+}
+.life div {
+  background: #33395b;
+  height: 10px;
+  border-radius: 6px;
+  margin-top: 6px;
+  transition: width 0.25s;
+}
+.moves {
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+}
+.raid .moves button {
+  padding: 14px 5px;
+  margin: 0;
+}
+.newName {
+  max-width: 450px;
+  margin: 12vh auto;
+}
+.newName input {
+  display: block;
+  width: 100%;
+  margin: 18px 0;
+}
+.bonusCard {
+  margin: 10px 0;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bonusCard button {
+  padding: 9px 14px;
+  border-radius: 9px;
+  background: #7951c0;
+}
+.bonusCard button:disabled {
+  opacity: 0.55;
+}
+.bonusCard svg {
+  width: 56px;
+  height: 56px;
+  color: #ffe097;
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .encounter .beast {
+    animation: recoil 0.32s ease-out;
+  }
+  .gateGrid .beast {
+    animation: floatRelic 3s infinite alternate ease-in-out;
+  }
+  @keyframes recoil {
+    from {
+      transform: translateY(-8px);
+      filter: brightness(2);
+    }
+  }
+}
+@media (max-width: 720px) {
+  .gateGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .huntTabs button,
+  .raid article,
+  .raid article button {
+    padding: 10px 5px;
+    font-size: 13px;
+  }
+  .raid h3 {
+    font-size: 16px;
+  }
+  .raid article .beast {
+    width: 76px;
+  }
+  .huntTabs {
+    gap: 5px;
+  }
+  .raid .moves {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,8 +1,12 @@
-# env files (secrets)
-.env
-.env.local
-.env.*.local
+node_modules/
+dist/
+.env*
+.firebase/
+firebase-debug*.log
+*.tsbuildinfo
 
-# node / build
-node_modules
-dist
+
+gha-creds-*.json
+*.pem
+*.p12
+*service-account*.json

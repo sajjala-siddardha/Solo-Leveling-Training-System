@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Quest Focus</title
+  ><style>
+    body {
+      background: #080e23;
+      color: white;
+      font: 15px/1.5 system-ui;
+      margin: auto;
+      max-width: 420px;
+      min-width: 300px;
+    }
+    main {
+      padding: 24px;
+    }
+    h1 {
+      margin: 5px 0;
+    }
+    small {
+      color: #72ecf9;
+      letter-spacing: 0.15em;
+    }
+    p {
+      color: #bfcee7;
+    }
+    button,
+    a {
+      border: 1px solid #44578a;
+      background: #1d2949;
+      text-decoration: none;
+      color: white;
+      display: block;
+      padding: 12px;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 10px 0;
+    }
+    a {
+      background: #72eddd;
+      color: #11152a;
+    }
+    [hidden] {
+      display: none;
+    }
+  </style>
+  <main>
+    <small>SOLO LEVELING</small>
+    <h1>Quest Focus</h1>
+    <p id="state">Checking session…</p>
+    <a
+      href="https://sololevelingfit.web.app/"
+      target="_blank"
+      rel="noopener"
+      >Open training →</a
+    >
+    <button id="start" hidden>Start focus until midnight</button
+    ><button id="pause" hidden>Take a 10-minute break</button
+    ><button id="stop">End focus now</button>
+    <p>
+      Pauses new YouTube and Instagram page loads in this browser. Finish
+      today’s quest on this browser or end the session here. Existing tabs may
+      need a refresh.
+    </p>
+  </main>
+  <script src="panel.js"></script>
+</html>

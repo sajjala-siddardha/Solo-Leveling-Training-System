@@ -1,0 +1,42 @@
+name: Publish Solo Leveling
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: solo-fit-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository_id == '1108551959'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Test and build
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          for test in *.test.mjs; do
+            if [ "$test" != updates.test.mjs ]; then node "$test"; fi
+          done
+          (cd focus && zip -q -FS ../public/quest-focus.zip manifest.json quest.js worker.js focus.html panel.js)
+          npm run build
+          node updates.test.mjs
+          npm install --prefix "$RUNNER_TEMP/firebase" --ignore-scripts --no-audit --no-fund firebase-tools@16.0.1
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77
+        with:
+          workload_identity_provider: projects/28027353029/locations/global/workloadIdentityPools/solo-fit-releases/providers/github-main
+          service_account: solo-fit-release@login-93ca2.iam.gserviceaccount.com
+          project_id: login-93ca2
+      - name: Deploy Firebase Hosting
+        run: '"$RUNNER_TEMP/firebase/node_modules/.bin/firebase" deploy --only hosting --project login-93ca2 --non-interactive'

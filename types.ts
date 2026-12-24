@@ -2,25 +2,25 @@
 
 // --- Hunter Classes ---
 export enum HunterClass {
-  NONE = 'None',
-  FIGHTER = 'Fighter',
-  MAGE = 'Mage',
-  ASSASSIN = 'Assassin',
-  TANK = 'Tank',
-  HEALER = 'Healer',
-  NECROMANCER = 'Necromancer',
-  SHADOW_MONARCH = 'Shadow Monarch',
+  NONE = "None",
+  FIGHTER = "Fighter",
+  MAGE = "Mage",
+  ASSASSIN = "Assassin",
+  TANK = "Tank",
+  HEALER = "Healer",
+  NECROMANCER = "Necromancer",
+  SHADOW_MONARCH = "Shadow Monarch",
 }
 
 // --- Rank System ---
 export enum Rank {
-  E = 'E-Rank',
-  D = 'D-Rank',
-  C = 'C-Rank',
-  B = 'B-Rank',
-  A = 'A-Rank',
-  S = 'S-Rank',
-  NATIONAL = 'National Level',
+  E = "E-Rank",
+  D = "D-Rank",
+  C = "C-Rank",
+  B = "B-Rank",
+  A = "A-Rank",
+  S = "S-Rank",
+  NATIONAL = "National Level",
 }
 
 // --- Character Stats ---
@@ -35,6 +35,9 @@ export interface Stats {
 
 // --- Daily Quest Progress ---
 export interface DailyProgress {
+  started?: string;
+  finished?: string;
+  plan?: import("./services/training").Plan;
   pushups: number;
   situps: number;
   squats: number;
@@ -46,15 +49,15 @@ export interface DailyProgress {
 
 // --- Allowed equipment slots ---
 export type EquipmentSlot =
-  | 'weapon'
-  | 'armor'
-  | 'cloak'
-  | 'gloves'
-  | 'boots'
-  | 'necklace'
-  | 'ring1'
-  | 'ring2'
-  | 'rune';
+  | "weapon"
+  | "armor"
+  | "cloak"
+  | "gloves"
+  | "boots"
+  | "necklace"
+  | "ring1"
+  | "ring2"
+  | "rune";
 
 // --- Equipment mapping ---
 export interface Equipment {
@@ -71,6 +74,26 @@ export interface Equipment {
 
 // --- User Model ---
 export interface User {
+  calendarId?: string;
+  campaign?: import("./services/raids").Campaign;
+  named?: boolean;
+  imported?: boolean;
+  importVersion?: number;
+  streakAnchor?: string;
+  legacyWorkout?: {
+    pushups: number;
+    situps: number;
+    squats: number;
+    running: number;
+  };
+  priorDays?: number;
+  chestDay?: string;
+  weeklyChests?: number;
+  giftClaimed?: boolean;
+  elixir?: boolean;
+  reminder?: string;
+  focus?: string;
+  size?: number;
   email: string;
   username: string;
   level: number;
@@ -90,14 +113,14 @@ export interface User {
 
 // --- Initial Values ---
 export const INITIAL_USER: User = {
-  email: '',
-  username: '',
+  email: "",
+  username: "",
   level: 1,
   currentXp: 0,
   requiredXp: 100,
   job: HunterClass.NONE,
   rank: Rank.E,
-  title: 'The Weakest',
+  title: "Newly Awakened",
   gold: 0,
 
   stats: {

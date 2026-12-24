@@ -2,7 +2,7 @@ import { User, Rank, HunterClass } from '../types';
 
 // XP Curve: Linear scaling for simplicity in this demo, but could be exponential
 export const calculateRequiredXp = (level: number): number => {
-  return Math.floor(100 * Math.pow(1.15, level - 1));
+  return Math.floor(100 + 5 * (level - 1));
 };
 
 export const getRankForLevel = (level: number): Rank => {
@@ -20,7 +20,7 @@ export const getJobForLevel = (level: number): { job: HunterClass; title: string
   if (level >= 45) return { job: HunterClass.NECROMANCER, title: 'Mage of Death' };
   if (level >= 25) return { job: HunterClass.ASSASSIN, title: 'Silent Killer' };
   if (level >= 10) return { job: HunterClass.FIGHTER, title: 'Wolf Slayer' };
-  return { job: HunterClass.NONE, title: 'The Weakest' };
+  return {job:HunterClass.NONE,title:level>=5?'Gate Scout':level>=2?'First Blood':'Newly Awakened'};
 };
 
 export const checkProgression = (user: User): { 
@@ -35,7 +35,7 @@ export const checkProgression = (user: User): {
   const newRank = getRankForLevel(user.level);
   const { job: newJob, title: newTitle } = getJobForLevel(user.level);
 
-  let updatedUser = { ...user };
+  let updatedUser = { ...user, title:newTitle };
   let rankChanged = false;
   let jobChanged = false;
 

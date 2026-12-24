@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /trainingImports/{address} {
+   allow get: if request.auth != null && request.auth.token.email_verified == true
+    && request.auth.token.firebase.sign_in_provider == 'google.com' && request.auth.token.email == address;
+  }
+  match /hunters/{uid} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid &&
+     request.auth.token.firebase.sign_in_provider == 'google.com' &&
+     request.auth.token.email_verified == true &&
+     request.auth.token.email.matches('^[^@]+@gmail[.]com$');
+   }
+   allow get: if owner();
+   allow create, update: if owner() && request.resource.data.keys().hasOnly(['payload','revision'])
+    && request.resource.data.payload is string && request.resource.data.payload.size() < 800000
+    && request.resource.data.revision is int &&
+    ((!exists(/databases/$(database)/documents/hunters/$(uid)) && request.resource.data.revision == 1)
+    || request.resource.data.revision == resource.data.revision + 1);
+  }
+ }
+}

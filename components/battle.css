@@ -1,0 +1,780 @@
+.wardrobe {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  border: 1px solid #36436c;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 30% 50%, #29406b, #0c142b 68%);
+  margin: 0 0 20px;
+  padding: 10px;
+  min-height: 170px;
+  font-size: 13px;
+}
+.wardrobe svg {
+  width: 100%;
+  max-height: 264px;
+}
+.wardrobe small,
+.battle small {
+  color: #99eee8;
+  font: 12px monospace;
+  letter-spacing: 0.1em;
+}
+.wardrobe p {
+  color: #b5bfdc;
+  margin: 6px 0;
+}
+.stage {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--aura) 55%, #213552);
+  background: #080c1c;
+  margin: 10px auto 0;
+  isolation: isolate;
+}
+.stage svg {
+  display: block;
+  width: 100%;
+  max-height: 45vh;
+}
+.stageTag {
+  position: absolute;
+  top: 4%;
+  left: 2%;
+  background: #090e24ce;
+  padding: 4px 10px;
+  color: var(--aura);
+  font: bold clamp(10px, 1.3vw, 15px) monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  border-left: 2px solid currentColor;
+}
+.stage .h-body,
+.wardrobe .h-body {
+  transform-origin: 0 -81px;
+  animation: breathe 3s ease-in-out infinite;
+}
+.h-cape,
+.h-scarf {
+  transform-origin: -15px -143px;
+  animation: gust 2.9s ease-in-out infinite alternate;
+}
+.h-scarf {
+  animation-duration: 1.6s;
+}
+.h-rune {
+  animation: hoverUnit 2s ease-in-out infinite alternate;
+}
+.specter,
+.spirit,
+.monsterChest {
+  animation: hoverUnit 1.7s ease-in-out infinite alternate;
+}
+.spirit {
+  opacity: 0.93;
+  filter: drop-shadow(0 0 7px #7448fb);
+}
+.spirit1 {
+  animation-delay: -0.8s;
+}
+.spirit2 {
+  animation-delay: -1.3s;
+}
+.monsterChest {
+  transform-origin: 0 -54px;
+  animation-duration: 2.4s;
+}
+.wing {
+  transform-origin: -42px -96px;
+  animation: gust 2.8s ease-in-out infinite alternate;
+}
+.seal {
+  animation: spinSeal 42s linear infinite;
+  transform-origin: 0 0;
+}
+.mote {
+  animation: rising 4.2s linear infinite;
+}
+.rage .enemy {
+  filter: drop-shadow(0 0 15px #ff3f62);
+}
+.heavy .claw {
+  transform-origin: -69px -122px;
+  transform: rotate(20deg);
+}
+.stage .h-arm {
+  transform-origin: -15px -128px;
+}
+.h-wrist {
+  transform-origin: -6px -102px;
+}
+.stage .h-frontleg,
+.stage .h-backleg {
+  transform-origin: 0 -82px;
+}
+.playing {
+  --beat: 1250ms;
+}
+.playing .lens {
+  transform-origin: 450px 225px;
+  animation: punchZoom var(--beat) both;
+}
+.playing.Strike .fighter {
+  animation: lunge var(--beat) both;
+}
+.playing.Strike .h-body,
+.playing.Burst .h-body {
+  animation: lean var(--beat) both;
+}
+.playing.Strike .h-arm {
+  animation: swing var(--beat) both;
+}
+.playing.Strike .h-wrist {
+  animation: cut var(--beat) both;
+}
+.playing.Strike .h-frontleg {
+  animation: stride var(--beat) both;
+}
+.playing.Strike .h-backleg {
+  animation: stride var(--beat) reverse both;
+}
+.playing.Burst .h-arm,
+.playing.Legion .h-arm {
+  animation: cast var(--beat) both;
+}
+.playing.Guard .h-arm {
+  animation: brace var(--beat) both;
+}
+.playing.Guard .fighter {
+  animation: guardStep var(--beat) both;
+}
+.playing .enemy {
+  animation: flinch var(--beat) both;
+}
+.playing.retaliate .enemy {
+  animation: answerHit var(--beat) both;
+}
+.playing.retaliate .claw {
+  transform-origin: -68px -129px;
+  animation: talon var(--beat) both;
+}
+.playing.retaliate:not(.Guard) .h-body {
+  animation: stagger var(--beat) both;
+}
+.playing.fall .enemy {
+  animation: crumble var(--beat) both;
+  transform-origin: center bottom;
+}
+.playing.Elixir .enemy {
+  animation: none;
+}
+.playing:not(.Elixir) .spirit {
+  animation: assist var(--beat) both;
+}
+.spirit0 {
+  --dx: 413px;
+  --dy: -24px;
+}
+.spirit1 {
+  --dx: 376px;
+  --dy: -14px;
+}
+.spirit2 {
+  --dx: 448px;
+  --dy: -41px;
+}
+.playing.Legion .spirit {
+  animation: charge var(--beat) both;
+  filter: drop-shadow(0 0 11px currentColor);
+}
+.playing.Legion .spirit1 {
+  animation-delay: 64ms;
+}
+.playing.Legion .spirit2 {
+  animation-delay: 122ms;
+}
+.slashFx,
+.blast,
+.sparks,
+.enemyFx,
+.dmg,
+.medicine,
+.shield {
+  opacity: 0;
+  animation: impact var(--beat) both;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+.slashFx {
+  transform-origin: 540px 177px;
+  animation-name: arc;
+}
+.blast {
+  transform-origin: 300px 200px;
+  animation-name: beam;
+}
+.sparks {
+  animation-name: spark;
+  transform-origin: 0 0;
+}
+.enemyFx {
+  animation-name: returnArc;
+}
+.dmg {
+  animation-name: score;
+  filter: none;
+}
+.late {
+  animation-name: wound;
+}
+.medicine {
+  animation-name: restoreHp;
+}
+.shield {
+  animation-name: ward;
+  transform-origin: 65px -118px;
+}
+.critical .lens,
+.fall .lens {
+  animation-name: finisher;
+}
+.stage.ended.Victory .enemy {
+  opacity: 0;
+}
+.stage.ended.Victory .fighter {
+  transform: translateX(140px);
+}
+.stage.ended.Victory .h-arm {
+  transform: rotate(-46deg);
+}
+.stage.ended.Defeat .fighter {
+  transform: rotate(54deg);
+  transform-origin: 0 0;
+  opacity: 0.5;
+}
+.raid.battle {
+  padding: clamp(10px, 2vw, 24px);
+}
+.battle .topLine,
+.battle .battleHeader,
+.combatTools,
+.fieldVitals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.battle .battleHeader h2 {
+  font-size: clamp(20px, 2.3vw, 30px);
+}
+.battle .topLine button,
+.battle .combatTools button {
+  margin: 0;
+  font-size: 12px;
+  min-height: 36px;
+}
+.battle .battleHeader {
+  margin: 8px 0;
+}
+.battle .battleHeader p {
+  color: var(--aura);
+}
+.fieldVitals .life {
+  flex: 1;
+  min-width: 120px;
+}
+.fieldVitals .life span {
+  font-size: clamp(11px, 1.5vw, 14px);
+}
+.battle .moves {
+  margin: 10px 0;
+  gap: 8px;
+}
+.battle .moves button:disabled {
+  opacity: 0.56;
+}
+.battle .moves button.primed {
+  border-color: #a6fff2;
+  color: #8ffce9;
+}
+.battle .moves button:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+.combatTools {
+  margin-top: 12px;
+}
+.battle .energyBar {
+  font: 14px monospace;
+  color: #8cefe9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.battle .energyBar small {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+.battle .party {
+  font-size: 13px;
+  color: #ccc5ff;
+  margin-top: 5px;
+}
+.battle .resultPanel {
+  padding: 12px 16px;
+  background: #191d3c;
+  border-radius: 12px;
+  border-left: 3px solid var(--aura);
+}
+.stage.quiet * {
+  animation: none !important;
+  transition: none !important;
+}
+@keyframes breathe {
+  50% {
+    transform: translateY(-2px) rotate(-1.6deg);
+  }
+}
+@keyframes hoverUnit {
+  to {
+    transform: translateY(-9px);
+  }
+}
+@keyframes gust {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+@keyframes spinSeal {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rising {
+  0% {
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(30px, -95px);
+    opacity: 0;
+  }
+}
+@keyframes punchZoom {
+  0%,
+  100% {
+    transform: none;
+  }
+  27% {
+    transform: scale(1.025);
+  }
+  32% {
+    transform: translate(-3px, 2px) scale(1.035);
+  }
+  65% {
+    transform: scale(1.015);
+  }
+}
+@keyframes finisher {
+  0%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: translate(-26px, 0) scale(1.13);
+  }
+  34% {
+    transform: translate(-31px, 3px) scale(1.14);
+  }
+  58% {
+    transform: translate(-27px, 0) scale(1.12);
+  }
+}
+@keyframes lunge {
+  0%,
+  66%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: translate(-20px, 7px);
+  }
+  26% {
+    transform: translate(178px, -20px);
+  }
+  35%,
+  43% {
+    transform: translate(218px, 0);
+  }
+  54% {
+    transform: translate(112px, -17px);
+  }
+}
+@keyframes stride {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: rotate(-20deg);
+  }
+  42% {
+    transform: rotate(12deg);
+  }
+}
+@keyframes lean {
+  20% {
+    transform: rotate(-10deg);
+  }
+  36% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes swing {
+  12%,
+  21% {
+    transform: rotate(-105deg);
+  }
+  35%,
+  42% {
+    transform: rotate(20deg);
+  }
+  58% {
+    transform: rotate(-15deg);
+  }
+}
+@keyframes cut {
+  18% {
+    transform: rotate(-23deg);
+  }
+  34%,
+  42% {
+    transform: rotate(47deg);
+  }
+  60% {
+    transform: none;
+  }
+}
+@keyframes cast {
+  12%,
+  22% {
+    transform: rotate(-70deg);
+  }
+  32%,
+  52% {
+    transform: rotate(-25deg);
+  }
+}
+@keyframes brace {
+  20%,
+  79% {
+    transform: rotate(-48deg);
+  }
+}
+@keyframes guardStep {
+  15%,
+  65% {
+    transform: translateY(8px);
+  }
+  72% {
+    transform: translate(-16px, 9px);
+  }
+}
+@keyframes flinch {
+  25%,
+  55% {
+    transform: none;
+  }
+  33% {
+    transform: translateX(27px) rotate(5deg);
+    filter: brightness(1.65);
+  }
+}
+@keyframes answerHit {
+  0%,
+  25%,
+  50%,
+  100% {
+    transform: none;
+  }
+  33% {
+    transform: translateX(29px) rotate(6deg);
+    filter: brightness(1.6);
+  }
+  57% {
+    transform: translate(16px, -21px);
+  }
+  70%,
+  74% {
+    transform: translate(-136px, 0) rotate(-6deg);
+  }
+}
+@keyframes talon {
+  48% {
+    transform: none;
+  }
+  59% {
+    transform: rotate(77deg);
+  }
+  73% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes stagger {
+  28% {
+    transform: rotate(7deg);
+  }
+  64% {
+    transform: none;
+  }
+  73% {
+    transform: translate(-12px, 0) rotate(-16deg);
+  }
+}
+@keyframes crumble {
+  0%,
+  26% {
+    opacity: 1;
+  }
+  36% {
+    filter: brightness(1.9);
+    transform: translateX(18px);
+  }
+  65% {
+    opacity: 0.65;
+    transform: translate(28px, 17px) rotate(9deg);
+  }
+  92%,
+  100% {
+    transform: translateY(115px) scale(0.76);
+    opacity: 0;
+  }
+}
+@keyframes assist {
+  0%,
+  12%,
+  62%,
+  100% {
+    transform: none;
+  }
+  33% {
+    transform: translate(53px, -20px);
+  }
+}
+@keyframes charge {
+  0%,
+  9%,
+  87%,
+  100% {
+    transform: none;
+  }
+  29%,
+  40% {
+    transform: translate(var(--dx), var(--dy)) scale(1.18);
+  }
+  60% {
+    transform: translate(193px, -65px);
+  }
+}
+@keyframes arc {
+  0%,
+  23%,
+  47%,
+  100% {
+    opacity: 0;
+  }
+  24% {
+    transform: rotate(-80deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  45% {
+    transform: rotate(45deg);
+  }
+}
+@keyframes beam {
+  0%,
+  17%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.05, 0.3);
+  }
+  29%,
+  41% {
+    opacity: 0.87;
+    transform: scale(1);
+  }
+}
+@keyframes spark {
+  0%,
+  25%,
+  49%,
+  100% {
+    opacity: 0;
+  }
+  26% {
+    transform: scale(0.1);
+  }
+  32% {
+    opacity: 1;
+  }
+  49% {
+    transform: scale(1.5) rotate(23deg);
+  }
+}
+@keyframes returnArc {
+  0%,
+  60%,
+  82%,
+  100% {
+    opacity: 0;
+  }
+  65% {
+    transform: translateX(60px);
+  }
+  70% {
+    opacity: 0.94;
+  }
+  81% {
+    transform: translateX(-56px);
+  }
+}
+@keyframes score {
+  0%,
+  29%,
+  69%,
+  100% {
+    opacity: 0;
+  }
+  32%,
+  57% {
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: translateY(-58px);
+  }
+}
+@keyframes wound {
+  0%,
+  65%,
+  100% {
+    opacity: 0;
+  }
+  70%,
+  91% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-54px);
+  }
+}
+@keyframes restoreHp {
+  0%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  65% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translateY(-68px);
+  }
+}
+@keyframes ward {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (max-width: 600px) {
+  .battle .stage svg {
+    width: 114%;
+    max-width: none;
+    margin: 0 -7%;
+  }
+  .battle .topLine small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .battle .stageTag {
+    left: 8%;
+  }
+  .battle .moves button {
+    padding: 9px 3px;
+  }
+  .wardrobe {
+    grid-template-columns: 1fr 1fr;
+  }
+  .battle .moves button:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .wardrobe * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+.voicePanel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #131932;
+  border: 1px solid #354362;
+}
+.voicePanel button {
+  padding: 10px 14px;
+  background: #233557;
+  border: 1px solid #4c7092;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.voicePanel button[aria-pressed="true"] {
+  background: #a9f6ed;
+  color: #111827;
+}
+.voicePanel div {
+  flex: 1 1 220px;
+  font-size: 14px;
+}
+.voicePanel small {
+  color: #b2c0d3;
+}
+.voicePanel details {
+  font-size: 13px;
+  color: #89eae9;
+  cursor: pointer;
+}
+.voicePanel details[open] {
+  width: 100%;
+}
+.voicePanel details p {
+  color: #b2c0d3;
+}
