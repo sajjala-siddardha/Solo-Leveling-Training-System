@@ -267,7 +267,12 @@ export function Training({
           {!locked && (
             <>
               {cam && (
-                <Camera key={task.id} mode={mode} rep={() => add(1, true)} />
+                <Camera
+                  exercise={task.id}
+                  key={task.id}
+                  mode={mode}
+                  rep={() => add(1, true)}
+                />
               )}
               <div className="controls">
                 <button aria-label="Undo rep" onClick={() => add(-1)}>

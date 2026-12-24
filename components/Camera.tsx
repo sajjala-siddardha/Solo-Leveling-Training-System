@@ -1,6 +1,16 @@
+import { stance } from "../services/stance";
 import React, { useRef, useState, useEffect } from "react";
 import { counter } from "../services/training";
-export function Camera({ mode, rep }: { mode: string; rep: () => void }) {
+export function Camera({
+  mode,
+  rep,
+  exercise,
+}: {
+  exercise: number;
+  mode: string;
+  rep: () => void;
+}) {
+  const overlay = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null),
     callback = useRef(rep);
   callback.current = rep;
@@ -53,6 +63,37 @@ export function Camera({ mode, rep }: { mode: string; rep: () => void }) {
           if (t - prev >= 80 && v.readyState >= 2) {
             prev = t;
             const p = model!.detectForVideo(v, t).landmarks[0];
+            const cv = overlay.current!;
+            if (cv.width !== v.videoWidth || cv.height !== v.videoHeight) {
+              cv.width = v.videoWidth;
+              cv.height = v.videoHeight;
+            }
+            const ctx = cv.getContext("2d")!;
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            ctx.strokeStyle = "#60ffe7";
+            ctx.lineWidth = 4;
+            ctx.lineCap = "round";
+            for (const [i, j] of [
+              [11, 12],
+              [23, 24],
+              [11, 23],
+              [12, 24],
+              [11, 13],
+              [12, 14],
+              [13, 15],
+              [14, 16],
+              [23, 25],
+              [24, 26],
+              [25, 27],
+              [26, 28],
+            ]) {
+              if (p?.[i]?.visibility > 0.65 && p[j]?.visibility > 0.65) {
+                ctx.beginPath();
+                ctx.moveTo(p[i].x * cv.width, p[i].y * cv.height);
+                ctx.lineTo(p[j].x * cv.width, p[j].y * cv.height);
+                ctx.stroke();
+              }
+            }
             const ids =
               mode === "hip"
                 ? [11, 23, 25]
@@ -62,7 +103,7 @@ export function Camera({ mode, rep }: { mode: string; rep: () => void }) {
                     ? [23, 11, 13]
                     : [11, 13, 15];
             const valid = (s: number) =>
-              ids.every((i) => p?.[i + s]?.visibility > 0.65);
+              [...ids, 11, 23].every((i) => p?.[i + s]?.visibility > 0.65);
             if (!p || (!valid(0) && !valid(1))) {
               set("Move into frame • keep joints visible");
               hit(NaN, t);
@@ -79,8 +120,10 @@ export function Camera({ mode, rep }: { mode: string; rep: () => void }) {
                 );
               const angle =
                 (Math.acos(Math.cos(dir(a) - dir(c))) * 180) / Math.PI;
-              set("Tracking • " + Math.round(angle) + "°");
-              if (hit(angle, t, mode === "raise")) callback.current();
+              const pose = stance(exercise, p, side, cv.width, cv.height);
+              set(pose.tip || pose.label + " · " + Math.round(angle) + "°");
+              if (hit(pose.tip ? NaN : angle, t, mode === "raise"))
+                callback.current();
             }
           }
           frame = requestAnimationFrame(tick);
@@ -101,15 +144,35 @@ export function Camera({ mode, rep }: { mode: string; rep: () => void }) {
       document.removeEventListener("visibilitychange", hide);
       stop();
     };
-  }, [mode]);
+  }, [mode, exercise]);
   return (
     <div>
-      <video
-        muted
-        playsInline
-        ref={video}
-        style={{ width: "100%", maxHeight: 260, transform: "scaleX(-1)" }}
-      />
+      <div style={{ position: "relative" }}>
+        <video
+          muted
+          playsInline
+          ref={video}
+          style={{
+            display: "block",
+            width: "100%",
+            maxHeight: 260,
+            transform: "scaleX(-1)",
+          }}
+        />
+        <canvas
+          ref={overlay}
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "contain",
+            transform: "scaleX(-1)",
+            pointerEvents: "none",
+          }}
+        />
+      </div>
       <small>{note}</small>
     </div>
   );

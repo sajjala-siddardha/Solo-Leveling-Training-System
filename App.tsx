@@ -1,3 +1,5 @@
+import { Journey } from "./components/Journey";
+import { recall } from "./services/journey";
 import { ReleaseCheck } from "./components/ReleaseCheck";
 import { Focus } from "./components/Focus";
 import { VoiceControl, type WorkoutControl } from "./components/VoiceControl";
@@ -361,6 +363,29 @@ const App: React.FC = () => {
   const runCommand = async (query: string) => {
     if (!user || !todayProgress || dayKey() !== todayStr)
       return "Please wait for the daily plan.";
+    const memory = recall(user, query);
+    if (memory) {
+      if (memory.user !== user) setUser(memory.user);
+      return memory.text;
+    }
+    if (/^(awaken|briefing|report)$/i.test(query.trim()))
+      return (
+        "Welcome back, " +
+        user.username +
+        ". Level " +
+        user.level +
+        ". " +
+        (todayProgress.completed
+          ? "Quest complete."
+          : (todayProgress.plan?.items.filter((x) => x.count < x.goal).length ??
+              "Daily") + " tasks remaining.") +
+        " " +
+        (user.studyDays?.includes(todayStr)
+          ? "Study complete."
+          : "Study available.") +
+        " " +
+        (user.notes?.slice(-1)[0] ?? "")
+      );
     const plan =
       todayProgress.plan || daily(todayStr, user.level, user.focus, user.size);
     const result = order(
@@ -580,14 +605,20 @@ const App: React.FC = () => {
             the seven-day bonus. Your gear and earned rewards are safe.
           </p>
         )}
-        <div className="huntTabs">
-          {["Training", "Dungeons", "Shadow army"].map((n) => (
+        <div
+          className="huntTabs"
+          style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}
+        >
+          {["Training", "Dungeons", "Shadow army", "Journey"].map((n) => (
             <button key={n} aria-pressed={screen === n} onClick={() => tab(n)}>
               {n}
             </button>
           ))}
         </div>
-        {screen !== "Training" && (
+        {screen === "Journey" && (
+          <Journey u={user} date={todayStr} save={setUser} />
+        )}
+        {(screen === "Dungeons" || screen === "Shadow army") && (
           <Raids
             key={screen}
             user={user}

@@ -103,6 +103,8 @@ export type Run = {
   reward?: string;
 };
 export type Campaign = {
+  scout?:{id:number;end:number};
+  names?:Record<number,string>;
   ranks: number[];
   squad: number[];
   essence: number;
@@ -163,7 +165,7 @@ export function bounty(u: User, date: string) {
 export function army(u: User, i: number, promote = false): User {
   const c = campaign(u),
     rank = c.ranks[i];
-  if (!rank || (c.run && !c.run.result)) return u;
+  if (c.scout?.id===i || !rank || (c.run && !c.run.result)) return u;
   const ranks = [...c.ranks];
   if (promote) {
     if (rank >= 5 || c.essence < rank * 2) return u;

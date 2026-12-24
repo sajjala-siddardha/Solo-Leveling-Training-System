@@ -1,3 +1,7 @@
+import { scout } from "../services/journey";
+const Arena = React.lazy(() =>
+  import("./Arena").catch(() => ({ default: () => <></> })),
+);
 import { BattleStage, type Exchange } from "./BattleStage";
 import React, { useState } from "react";
 import type { User, Stats } from "../types";
@@ -95,6 +99,13 @@ export function Raids({
     savedRun = c.run,
     stats = build(u, bonus, date),
     target = bounty(u, date);
+  const [flat, flatMode] = useState(false);
+  const [now, time] = useState(Date.now);
+  React.useEffect(() => {
+    if (!armyView || !c.scout) return;
+    const id = setInterval(() => time(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [armyView, c.scout]);
   const [warn, set] = useState(false);
   const [clip, animate] = useState<Exchange>(),
     [last, remember] = useState<Exchange>();
@@ -157,10 +168,41 @@ export function Raids({
               <article style={{ color: g[4] }} key={i}>
                 <Beast i={i} />
                 <h3>
-                  {g[2]} · {g[3]}
+                  {c.names?.[i] || g[2]} · {g[3]}
                 </h3>
                 {rank ? (
                   <>
+                    <button
+                      onClick={() => {
+                        const n = prompt("Shadow name", c.names?.[i] || g[2])
+                          ?.trim()
+                          .slice(0, 20);
+                        if (n)
+                          save(
+                            {
+                              ...u,
+                              campaign: { ...c, names: { ...c.names, [i]: n } },
+                            },
+                            bag,
+                          );
+                      }}
+                    >
+                      Rename
+                    </button>
+                    {!active && (!c.scout || c.scout.id === i) && (
+                      <button
+                        disabled={!!c.scout && now < c.scout.end}
+                        onClick={() => save(scout(u, i, Date.now()), bag)}
+                      >
+                        {!c.scout
+                          ? "Scout · 30 min · +1 essence"
+                          : now < c.scout.end
+                            ? "Scouting · " +
+                              Math.ceil((c.scout.end - now) / 1000) +
+                              "s"
+                            : "Collect essence"}
+                      </button>
+                    )}
                     <p>
                       Rank {rank} ·{" "}
                       {
@@ -174,7 +216,9 @@ export function Raids({
                     </p>
                     <button
                       disabled={
-                        (!!r && !r.result) || (!active && c.squad.length >= 3)
+                        c.scout?.id === i ||
+                        (!!r && !r.result) ||
+                        (!active && c.squad.length >= 3)
                       }
                       onClick={() => save(army(u, i), bag)}
                     >
@@ -182,7 +226,10 @@ export function Raids({
                     </button>
                     <button
                       disabled={
-                        (!!r && !r.result) || rank >= 5 || c.essence < rank * 2
+                        c.scout?.id === i ||
+                        (!!r && !r.result) ||
+                        rank >= 5 ||
+                        c.essence < rank * 2
                       }
                       onClick={() => save(army(u, i, true), bag)}
                     >
@@ -233,13 +280,30 @@ export function Raids({
             Motion {still ? "off" : "on"}
           </button>
         </div>
-        <BattleStage
-          run={r}
-          event={clip}
-          gear={r.gear || currentGear}
-          squad={r.allies || c.squad}
-          still={still}
-        />
+        <button aria-pressed={!flat} onClick={() => flatMode(!flat)}>
+          {flat ? "Try 3D" : "Use 2D"}
+        </button>
+        <div style={{ position: "relative" }}>
+          <BattleStage
+            run={r}
+            event={clip}
+            gear={r.gear || currentGear}
+            squad={r.allies || c.squad}
+            still={still}
+          />
+          {!flat && (
+            <React.Suspense fallback={null}>
+              <Arena
+                run={r}
+                clip={clip}
+                gear={r.gear || currentGear}
+                squad={r.allies || c.squad}
+                still={still}
+                aura={u.aura}
+              />
+            </React.Suspense>
+          )}
+        </div>
         <div className="battleHeader">
           <div>
             <small>{["SCOUT", "ELITE", "BOSS"][r.room]}</small>
@@ -271,7 +335,9 @@ export function Raids({
           {(r.gear || currentGear).find((i) => i.slot === "weapon")?.name ||
             "Unarmed"}{" "}
           ·{" "}
-          {(r.allies || c.squad).map((j) => gates[j][2]).join(" + ") || "Solo"}
+          {(r.allies || c.squad)
+            .map((j) => c.names?.[j] || gates[j][2])
+            .join(" + ") || "Solo"}
         </div>
         {r.result ? (
           <>

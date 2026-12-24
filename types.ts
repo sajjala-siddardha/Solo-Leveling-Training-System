@@ -74,6 +74,10 @@ export interface Equipment {
 
 // --- User Model ---
 export interface User {
+  notes?: string[];
+  aura?: string;
+  studyStart?: number;
+  studyDays?: string[];
   calendarId?: string;
   campaign?: import("./services/raids").Campaign;
   named?: boolean;
