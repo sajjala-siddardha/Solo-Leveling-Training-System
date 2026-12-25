@@ -85,3 +85,17 @@ assert.equal(
   undefined,
 );
 console.log("Voice orders, loadout snapshot and focus session checks passed");
+
+const short = routine(14, true);
+const expanded = ask("System, add 15 push-ups", user, short).plan;
+assert.deepEqual(expanded.items.at(-1), { id: 16, count: 0, goal: 15 });
+assert.deepEqual(ask("drop pushups", user, expanded).plan, short);
+assert(!ask("add 5 pushups", user, expanded).plan);
+assert(!ask("add pushups", user, short, true).plan);
+assert(
+  !ask("drop pushups", user, {
+    ...expanded,
+    items: expanded.items.map((t) => ({ ...t, count: 1 })),
+  }).plan,
+);
+assert(ask("equip best gear").user.equipment.weapon);

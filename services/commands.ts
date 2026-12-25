@@ -35,6 +35,48 @@ export function order(
         user.gold +
         " gold.",
     };
+  if (/^(help|commands|what can you do)$/.test(s))
+    return {
+      text: "Try add 10 push-ups, set squats to 20, swap curls for leg raises, drop wall push-ups, equip best gear, open shop, or open dungeons.",
+    };
+  if (
+    /^(equip|wear) (my |the )?(best|strongest) (gear|equipment|weapon|armor)$/.test(
+      s,
+    )
+  ) {
+    const equipment = { ...user.equipment };
+    const score = (i: InventoryItem) =>
+      Object.values(i.bonuses ?? {}).reduce<number>(
+        (sum, n) => sum + (n ?? 0),
+        0,
+      );
+    const chosen: string[] = [];
+    for (const slot of new Set(bag.map((i) => i.slot))) {
+      if (
+        !slot ||
+        (!s.endsWith("gear") && !s.endsWith("equipment") && !s.endsWith(slot))
+      )
+        continue;
+      const best = bag
+        .filter((i) => i.slot === slot)
+        .sort((a, b) => score(b) - score(a))[0];
+      if (best && score(best) > 0 && equipment[slot] !== best.id) {
+        equipment[slot] = best.id;
+        chosen.push(best.name);
+      }
+    }
+    return chosen.length
+      ? {
+          user: { ...user, equipment },
+          text:
+            "Equipped by total stat bonuses: " +
+            chosen.join(", ") +
+            (user.campaign?.run && !user.campaign.run.result
+              ? ". Active battle gear stays fixed."
+              : "."),
+        }
+      : { text: "No stronger matching gear found." };
+  }
   const equipment = s.match(
     /^(equip|wear|put on|unequip|take off|remove) (?:my |the )?(.+)$/,
   );
@@ -75,6 +117,7 @@ export function order(
     };
   }
   const alias: Record<string, number> = {
+    curl: 7,
     legraise: 21,
     tricepkickback: 22,
     dumbbell: 20,
@@ -95,6 +138,44 @@ export function order(
           .join(", ") ||
         "No gear yet. Open the starter chest in your item box.",
     };
+  const add = s.match(
+    /^(?:add|include) (?:(\d+) )?(.+?)(?: to (?:my |the )?(?:quest|plan|workout))?$/,
+  );
+  const drop = s.match(/^(?:drop|delete|skip) (.+)$/);
+  if (add || drop) {
+    if (locked) return { text: "Today’s quest is already complete." };
+    const id = resolve(add?.[2] ?? drop![1]);
+    if (!Number.isInteger(id) || !labels[id])
+      return { text: "Name an exercise from the exercise library." };
+    const current = plan.items.find((t) => t.id === id);
+    if (drop) {
+      if (!current || current.count || plan.items.length <= 3)
+        return {
+          text: "Only unstarted sets can be dropped. Keep at least three exercises.",
+        };
+      return {
+        plan: { ...plan, items: plan.items.filter((t) => t.id !== id) },
+        text: "Dropped " + labels[id] + ".",
+      };
+    }
+    const goal = Number(add?.[1] ?? 10);
+    if (current)
+      return {
+        text:
+          labels[id] +
+          " is already in your plan. Say set " +
+          labels[id] +
+          " to a new target.",
+      };
+    if (goal < 1 || goal > 100 || plan.items.length >= 6)
+      return {
+        text: "Use 1 to 100 reps and at most six exercises. You can also swap a movement.",
+      };
+    return {
+      plan: { ...plan, items: [...plan.items, { id, count: 0, goal }] },
+      text: "Added " + goal + " reps of " + labels[id] + ".",
+    };
+  }
   const replace = s.match(
     /^(?:replace|change|switch|swap) (?:my |the )?(.+?) (?:to|with|for) (.+)$/,
   );

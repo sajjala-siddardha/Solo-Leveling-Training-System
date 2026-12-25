@@ -96,3 +96,48 @@ assert.ok(plan.items.every((t) => t.cameraCount === t.goal));
 console.log(
   "Motion cycles, interrupted reps, goal routing and automatic quest completion passed",
 );
+
+const croppedTop = pose([
+  [20, 40],
+  [20, 55],
+  [20, 70],
+  [49, 44],
+  [68, 47],
+]);
+const croppedBottom = pose([
+  [20, 56],
+  [35, 61],
+  [20, 70],
+  [49, 55],
+  [68, 54],
+]);
+assert.deepEqual(cycle([croppedTop, croppedBottom, croppedTop]), [16]);
+const shallow = pose([
+  [20, 42],
+  [34, 55],
+  [20, 70],
+  [49, 44],
+  [68, 47],
+]);
+assert.deepEqual(cycle([plank, shallow, plank]), []);
+const consecutive = tracker();
+const sequence = [
+  plank,
+  plank,
+  press,
+  { list: [] },
+  press,
+  plank,
+  plank,
+  plank,
+  press,
+  press,
+  plank,
+  plank,
+];
+assert.deepEqual(
+  sequence.map((frame, i) => consecutive(frame.list, i * 160)).filter(Boolean),
+  [16, 16],
+);
+assert.deepEqual(cycle([plank, press, { list: [] }, plank]), []);
+assert.deepEqual(cycle([plank, plank, plank]), []);

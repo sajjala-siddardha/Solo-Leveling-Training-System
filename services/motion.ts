@@ -30,7 +30,7 @@ function angle(a: Joint, b: Joint, c: Joint) {
   return (Math.acos(Math.cos(d(a) - d(c))) * 180) / Math.PI;
 }
 const dist = (a: Joint, b: Joint) => Math.hypot(a.x - b.x, a.y - b.y);
-type Signal = { id: number; home: boolean; peak: boolean };
+type Signal = { depth?: number; id: number; home: boolean; peak: boolean };
 export function signals(raw: Joint[], w: number, h: number, side: number) {
   const p = raw.map((j) => ({ ...j, x: j.x * w, y: j.y * h }));
   const ok = (...ids: number[]) => ids.every((i) => p[i]?.visibility > 0.6);
@@ -111,8 +111,59 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
     if (front && ok(27, 28) && knee > 145)
       add(6, dist(p[27], p[28]) < l * 0.66, wide);
   }
-  if (arms && legs && Math.abs(a.y-s.y)<.55*l && Math.abs(a.x-s.x)>1.55*l && r.y>s.y+.25*l && hip<145) {
-    return {list:[],tip:"Check your hips. Keep shoulders, hips and knees aligned."}
+  // Prefer the visible arm, even when the far shoulder scores higher.
+  const push = [side, 1 - side]
+    .map((i) => {
+      const ids = [11, 13, 15, 23, 25].map((j) => j + i);
+      const confidence = Math.min(...ids.map((j) => p[j]?.visibility ?? 0));
+      if (confidence < 0.49) return;
+      const [shoulder, elbow, wrist, hip, knee] = ids.map((j) => p[j]);
+      const torso = dist(shoulder, hip);
+      if (
+        torso < Math.min(w, h) * 0.11 ||
+        Math.abs(shoulder.x - hip.x) < 0.84 * torso ||
+        Math.abs(shoulder.x - knee.x) < 1.18 * torso ||
+        wrist.y - shoulder.y < 0.09 * torso ||
+        Math.abs(wrist.x - shoulder.x) > 0.82 * torso
+      )
+        return;
+      if (ok(27 + i) && angle(hip, knee, p[27 + i]) < 128) return;
+      const depth = (wrist.y - shoulder.y) / torso;
+      return {
+        confidence,
+        depth,
+        bend: angle(shoulder, elbow, wrist),
+        alignment: angle(shoulder, hip, knee),
+      };
+    })
+    .filter((x) => x !== undefined)
+    .sort((a, b) => b.confidence - a.confidence)[0];
+  if (push) {
+    if (push.alignment < 140)
+      return {
+        list: [],
+        tip: "Check your hips. Keep shoulders, hips and knees aligned.",
+      };
+    list.push({
+      id: 16,
+      depth: push.depth,
+      home: push.bend >= 139 && push.depth > 0.48,
+      peak: push.bend <= 119,
+    });
+  }
+  if (
+    !push &&
+    arms &&
+    legs &&
+    Math.abs(a.y - s.y) < 0.55 * l &&
+    Math.abs(a.x - s.x) > 1.55 * l &&
+    r.y > s.y + 0.25 * l &&
+    hip < 145
+  ) {
+    return {
+      list: [],
+      tip: "Check your hips. Keep shoulders, hips and knees aligned.",
+    };
   }
   if (arms) {
     if (
@@ -147,13 +198,7 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
       add(1, elbow > 148, elbow < 114);
     if (!flat && b.y > s.y && r.y > s.y + 0.5 * l && reach > 25 && tilt < 0.84)
       add(13, elbow > 150, elbow < 112);
-    if (flat && legs && r.y > s.y + 0.25 * l && knee > 138) {
-      if (hip < 145)
-        return result(
-          "Check your hips. Keep shoulders, hips and knees aligned.",
-        );
-      add(16, elbow > 147, elbow < 113);
-    }
+
     if (flat && ok(11, 12, 15, 16) && legs && hip > 145) {
       const near = Math.min(dist(p[15], p[12]), dist(p[16], p[11])) / l;
       add(19, near > 0.64 && r.y > s.y + 0.35 * l, near < 0.28);
@@ -176,24 +221,53 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
 export function tracker() {
   let phases = new Map<
       number,
-      { phase: number; stable: number; start: number; last: number }
+      {
+        phase: number;
+        stable: number;
+        start: number;
+        last: number;
+        top?: number;
+      }
     >(),
     lastRep = -Infinity;
   return (list: Signal[], now: number) => {
     for (const id of phases.keys())
-      if (!list.some((s) => s.id === id)) phases.delete(id);
-    for (const { id, home, peak } of list) {
+      if (
+        !list.some((s) => s.id === id) &&
+        (id !== 16 || now - phases.get(id)!.last > 240)
+      )
+        phases.delete(id);
+    for (const { id, home, peak, depth } of list) {
       let f = phases.get(id);
       if (!f || now - f.last > 450 || now - f.start > 12000) {
         f = { phase: 0, stable: 0, start: now, last: now };
         phases.set(id, f);
       }
       f.last = now;
-      if (!(f.phase === 1 ? peak : home)) {
+      if (id === 16 && home && depth !== undefined && f.phase !== 2)
+        f.top = Math.max(f.top ?? 0, depth);
+      const down =
+        id === 16 && depth !== undefined
+          ? peak && depth < (f.top ?? 0) - 0.13
+          : peak;
+      const up =
+        id === 16 && depth !== undefined && f.phase === 2
+          ? home && depth >= (f.top ?? 0) * 0.73
+          : home;
+      if (!(f.phase === 1 ? down : up)) {
         f.stable = 0;
         continue;
       }
-      if (++f.stable < 2) continue;
+      if (
+        ++f.stable <
+        (id === 16 &&
+        f.phase === 1 &&
+        depth !== undefined &&
+        depth < (f.top ?? 0) - 0.25
+          ? 1
+          : 2)
+      )
+        continue;
       f.stable = 0;
       if (f.phase === 0) {
         f.start = now;
@@ -202,7 +276,13 @@ export function tracker() {
       else {
         const valid = now - f.start >= 480 && now - lastRep >= 700;
         phases.clear();
-        phases.set(id, { phase: 1, stable: 0, start: now, last: now });
+        phases.set(id, {
+          phase: 1,
+          stable: 0,
+          start: now,
+          last: now,
+          top: depth,
+        });
         if (valid) {
           lastRep = now;
           return id;

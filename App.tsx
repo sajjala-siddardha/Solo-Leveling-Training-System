@@ -363,6 +363,21 @@ const App: React.FC = () => {
   const runCommand = async (query: string) => {
     if (!user || !todayProgress || dayKey() !== todayStr)
       return "Please wait for the daily plan.";
+    const navigation = query
+      .toLowerCase()
+      .trim()
+      .replace(/^(hey )?system[, ]+/, "")
+      .match(
+        /^(?:open|show|go to) (?:the |my )?(training|dungeons|shadow army|journey|shop|item box)[.!?]?$/,
+      );
+    if (navigation) {
+      const destination = navigation[1];
+      setShowShop(destination === "shop");
+      setShowItemBox(destination === "item box");
+      if (!["shop", "item box"].includes(destination))
+        tab(destination[0].toUpperCase() + destination.slice(1));
+      return "Opening " + destination + ".";
+    }
     const memory = recall(user, query);
     if (memory) {
       if (memory.user !== user) setUser(memory.user);

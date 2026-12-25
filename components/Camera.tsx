@@ -74,6 +74,8 @@ export function Camera({
         lastTip = -8000,
         tipSince = 0,
         hold = 0;
+      let pushCount = 0;
+      let pushPhase = "Start with arms extended";
       let tip = "",
         identity = "Face the camera alone to verify.",
         center: number[] = [];
@@ -209,7 +211,6 @@ export function Camera({
                         p[12].visibility + p[24].visibility)
                       ? 0
                       : 1;
-                  hit = tracker();
                 }
                 const { list, tip: hint } = signals(
                   p,
@@ -217,6 +218,9 @@ export function Camera({
                   cv.height,
                   side,
                 );
+                const push = list.find((x) => x.id === 16);
+                if (push?.home) pushPhase = "Top · lower when ready";
+                else if (push?.peak) pushPhase = "Down · return to the top";
                 guide(hint, t);
                 const id = hit(list, t);
                 if (id !== undefined) {
@@ -232,12 +236,26 @@ export function Camera({
                       setTimeout(credit, 80);
                       return;
                     }
-                    set(callback.current(id));
+                    const result = callback.current(id);
+                    if (id === 16) pushCount++;
+                    set(
+                      id === 16
+                        ? "Push-ups · " +
+                            pushCount +
+                            " this session · " +
+                            result
+                        : result,
+                    );
                     hold = performance.now() + 1600;
                   };
                   credit();
                 } else if (t >= hold)
-                  set(hint || "Verified · Watching for a full rep");
+                  set(
+                    hint ||
+                      (push
+                        ? "Push-ups · " + pushCount + " · " + pushPhase
+                        : "Verified · Watching for a full rep"),
+                  );
               }
             }
           }

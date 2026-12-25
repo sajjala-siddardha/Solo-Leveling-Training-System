@@ -317,6 +317,13 @@ export function Training({
           </small>
           <h3>{name}</h3>
           <p>{cue}</p>
+          {!cam && (
+            <p>
+              For push-ups, place the phone to your side with shoulders, elbows,
+              wrists, hips and knees in view. Begin at the top. Say “System, add
+              10 push-ups” to add a missing goal.
+            </p>
+          )}
           {!cam && <PoseGuide id={task.id} />}
           {!!task.cameraCount && <p>Camera · {task.cameraCount} reps</p>}
           {pause && !ready && (
@@ -341,7 +348,10 @@ export function Training({
                   }}
                   rep={(id) => {
                     const i = route(id, items);
-                    if (i < 0) return moves[id][0] + " pattern · no open goal";
+                    if (i < 0)
+                      return id === 16
+                        ? "No open quest target"
+                        : moves[id][0] + " pattern · no open goal";
                     const next = logRep(plan, i, 1, true);
                     select(i);
                     update(next, true);
