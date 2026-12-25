@@ -1,4 +1,4 @@
-import { activeRelic, captureRelic, cast } from "./relics.ts";
+import { activeRelic, captureRelic, cast, rollBoss } from "./relics.ts";
 import type { User, Stats } from "../types";
 import type { InventoryItem } from "./inventoryService";
 export const gates = [
@@ -89,6 +89,7 @@ export const gates = [
 ] as const;
 export type Move = "Relic" | "Strike" | "Guard" | "Burst" | "Legion" | "Elixir";
 export type Run = {
+  frozen?: boolean;
   relic?: ReturnType<typeof captureRelic>;
   relicSpent?: boolean;
   gear?: InventoryItem[];
@@ -106,6 +107,7 @@ export type Run = {
   reward?: string;
 };
 export type Campaign = {
+  legendary?: Record<string, number>;
   scout?: { id: number; end: number };
   names?: Record<number, string>;
   ranks: number[];
@@ -243,9 +245,15 @@ export function intent(r: Run) {
       (code === "H" ? 2.2 : code === "B" ? 0.55 : 1),
   );
   return {
-    damage: Math.max(1, raw - r.build.armor),
-    label: code === "H" ? "Heavy blow" : code === "B" ? "Barrier" : "Slash",
-    barrier: code === "B",
+    damage: r.frozen ? 0 : Math.max(1, raw - r.build.armor),
+    label: r.frozen
+      ? "Frozen"
+      : code === "H"
+        ? "Heavy blow"
+        : code === "B"
+          ? "Barrier"
+          : "Slash",
+    barrier: !r.frozen && code === "B",
     rage,
   };
 }
@@ -265,7 +273,14 @@ export function play(
     a = intent(r);
   const special =
     move === "Relic" && r.relic && !r.relicSpent
-      ? cast(r.relic, b.attack, b.max, r.allies?.length ?? 0)
+      ? cast(
+          r.relic,
+          b.attack,
+          b.max,
+          r.allies?.length ?? 0,
+          r.enemy,
+          enemyMax(r.gate, r.room),
+        )
       : undefined;
   if (move === "Relic" && !special) return unchanged;
   const potion = bag.find((x) => x.name === "Insight Elixir");
@@ -289,6 +304,7 @@ export function play(
             : 0;
   const restored = special ? Math.min(b.max - r.hp, special.heal) : 0;
   const gained = special ? Math.min(5 - r.energy, special.energy) : 0;
+  r.frozen = !!special && r.relic?.id === "frost";
   if (special) {
     r.relicSpent = true;
     hit = special.damage;
@@ -344,6 +360,7 @@ export function play(
     if (r.room < 2) {
       r.room++;
       r.relicSpent = false;
+      r.frozen = false;
       r.turn = 0;
       r.enemy = enemyMax(r.gate, r.room);
       r.hp = Math.min(b.max, r.hp + Math.ceil(b.max * 0.18));
@@ -381,7 +398,10 @@ export function play(
           },
         ];
       }
+      const drop = daily ? rollBoss(user, i, Math.random()) : undefined;
+      if (drop) state.legendary = drop.legendary;
       r.reward =
+        (drop ? drop.text + " • " : "") +
         (first ? g[2] + " joined the army • " + g[9] + " acquired. " : "") +
         (daily
           ? "+" +

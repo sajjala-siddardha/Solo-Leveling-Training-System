@@ -13,6 +13,53 @@ export function RelicEffect({ run }: { run: Run }) {
       style={{ color: stone.color }}
     >
       <g stroke="currentColor" fill="none" strokeLinecap="round">
+        {stone.id === "ruby" &&
+          [0, 1, 2].map((i) => (
+            <path
+              key={i}
+              className="rTrail"
+              pathLength="1"
+              strokeWidth={7 + n}
+              style={{ animationDelay: i * 0.12 + "s" }}
+              d={"M680 144 Q470 " + (480 - 230 * i) + " 254 196"}
+            />
+          ))}
+        {stone.id === "frost" &&
+          Array.from({ length: 7 }, (_, i) => (
+            <path
+              key={i}
+              className="rRise"
+              style={{ animationDelay: i * 0.049 + "s" }}
+              fill="#74baff"
+              fillOpacity=".6"
+              stroke="white"
+              strokeWidth="2"
+              d={
+                "M" +
+                (530 + i * 34) +
+                " 350l-12 -90 20 -" +
+                (65 + n * 6 + (i % 3) * 14) +
+                " 15 90 -7 83Z"
+              }
+            />
+          ))}
+        {stone.id === "void" && (
+          <g transform="translate(650 190)">
+            <g className="rSun">
+              <circle r="65" fill="#06031a" strokeWidth={5 + n} />
+              {[0, 55, 110].map((i) => (
+                <ellipse
+                  key={i}
+                  rx="131"
+                  ry="29"
+                  transform={"rotate(" + i + ")"}
+                  strokeWidth="5"
+                  strokeDasharray="120 20"
+                />
+              ))}
+            </g>
+          </g>
+        )}
         {stone.id === "sun" && (
           <>
             <path

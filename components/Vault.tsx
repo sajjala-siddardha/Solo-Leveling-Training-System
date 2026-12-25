@@ -1,7 +1,10 @@
+import { Gem } from "./Gem";
 import React, { useEffect, useRef, useState } from "react";
 import type { User } from "../types";
 import {
   activeRelic,
+  forms,
+  legends,
   upgradeRelic,
   upgradePrice,
   relicLevel,
@@ -136,15 +139,20 @@ export function Vault({ u, date, save }: Props & { date: string }) {
         <header>
           <h2>Relic vault</h2>
           <small>
-            {relics.filter((r) => r.value >= r.target).length} / 4 unlocked
+            {relics.filter((r) => r.value >= r.target).length} / {relics.length}{" "}
+            unlocked
           </small>
         </header>
         <p>
           Equip one relic for your next dungeon. Active battles keep their
           starting stats. Energy caps at five.
         </p>
+        <p>
+          ★ Legendary drops · First rewarded boss clear per gate each day. Each
+          pair shares a 10% chance per clear and a guaranteed drop by clear 10.
+        </p>
         <div className="relicGrid">
-          {relics.map((r, i) => {
+          {relics.map((r) => {
             const open = r.value >= r.target,
               on = equipped?.id === r.id;
             return (
@@ -158,38 +166,18 @@ export function Vault({ u, date, save }: Props & { date: string }) {
                   save(equipRelic(u, on ? "" : r.id));
                 }}
               >
-                <svg viewBox="0 0 140 100" aria-hidden>
-                  <g fill="none" stroke="currentColor">
-                    <circle cx="70" cy="50" r="41" strokeDasharray="1 4" />
-                    <circle cx="70" cy="50" r="35" opacity=".5" />
-                    <path d="M6 50H35M105 50H134M70 1V10M70 90V99" />
-                  </g>
-                  <g fill="currentColor" stroke="currentColor">
-                    <path
-                      d="M70 15 94 42 83 68 70 84 57 68 46 42Z"
-                      fillOpacity=".21"
-                    />
-                    <path d="M46 42 70 15 58 44 70 84Z" opacity=".75" />
-                    <path d="M94 42 70 84 82 44 70 15Z" opacity=".4" />
-                  </g>
-                  <path
-                    d={
-                      [
-                        "M70 32V64M56 48H84M60 38L80 58M80 38L60 58",
-                        "M56 49Q63 42 70 49T84 49M59 56Q65 50 70 56T81 56",
-                        "M74 34Q55 47 78 61Q53 59 61 42Z",
-                        "M76 31 61 50H71L65 66 80 45H70Z",
-                      ][i]
-                    }
-                    stroke="white"
-                    strokeWidth="2"
-                    fill="none"
-                  />
+                {legends.some((l) => l.id === r.id) && (
+                  <small style={{ color: "#ffcf73" }}>★ LEGENDARY</small>
+                )}
+                <svg viewBox="-70 -50 140 100" aria-hidden>
+                  <Gem id={r.id} level={relicLevel(u, r.id)} />
                 </svg>
                 <strong>
                   {r.name} {open ? "· Lv " + relicLevel(u, r.id) : ""}
                 </strong>
-                <small>{power(r.id, 1).name}</small>
+                <small>
+                  {forms[relicLevel(u, r.id) - 1]} · {power(r.id, 1).name}
+                </small>
                 <span>{r.effect}</span>
                 <small>
                   {on
@@ -212,6 +200,25 @@ export function Vault({ u, date, save }: Props & { date: string }) {
               <h3 style={{ color: equipped.color }}>
                 {power(equipped.id, level).name} · Lv {level}/5
               </h3>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-around",
+                  color: equipped.color,
+                  textAlign: "center",
+                }}
+              >
+                {(cost ? [level, level + 1] : [level]).map((l) => (
+                  <div key={l} style={{ width: "44%", maxWidth: 170 }}>
+                    <svg viewBox="-70 -50 140 100">
+                      <Gem id={equipped.id} level={l} />
+                    </svg>
+                    <small>
+                      {l === level ? "Current" : "Next"} · {forms[l - 1]}
+                    </small>
+                  </div>
+                ))}
+              </div>
               <p>{describePower(equipped.id, level)}</p>
               <p>
                 Once per room · Ignores barriers and prevents a counterattack.

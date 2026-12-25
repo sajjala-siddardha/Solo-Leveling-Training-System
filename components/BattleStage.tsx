@@ -1,3 +1,4 @@
+import { Gem } from "./Gem";
 import React from "react";
 import { Hunter } from "./Hunter";
 import type { InventoryItem } from "../services/inventoryService";
@@ -268,7 +269,8 @@ export function BattleStage({
   const kill =
     event &&
     (event.after.room !== run.room || event.after.result === "Victory");
-  const counter = event && !kill && move !== "Elixir" && move !== "Relic";
+  const counter =
+    event && !run.frozen && !kill && move !== "Elixir" && move !== "Relic";
   const crit = move === "Strike" && (run.rounds + 1) % run.build.crit === 0;
   const hit = event ? (kill ? run.enemy : run.enemy - event.after.enemy) : 0;
   const lost = counter
@@ -350,23 +352,9 @@ export function BattleStage({
                     filter: "drop-shadow(0 0 6px currentColor)",
                   }}
                 >
-                  <circle
-                    r="16"
-                    fill="#091427"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                  <path d="M0 -15L11 -2 0 14 -11 -2Z" fill="currentColor" />
-                  <path d="M0 -15L0 14 -7 -2Z" fill="white" />
-                  {Array.from({ length: run.relic.level }, (_, i) => (
-                    <circle
-                      key={i}
-                      cx={i * 6 - (run.relic!.level - 1) * 3}
-                      cy="20"
-                      r="2"
-                      fill="currentColor"
-                    />
-                  ))}
+                  <g transform="scale(.52)">
+                    <Gem id={run.relic.id} level={run.relic.level} />
+                  </g>
                 </g>
               )}
             </g>

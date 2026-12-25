@@ -107,3 +107,59 @@ for (const player of [
 console.log(
   "All four casts, charges, room resets, caps, level snapshots and gold prices passed",
 );
+
+import { legends, rollBoss, bossProgress } from "./services/relics.ts";
+import { intent } from "./services/raids.ts";
+for (const [i, l] of legends.entries()) {
+  const base = {
+    ...u,
+    gold: 200,
+    campaign: { ...army.campaign, paid: [], best: [], essence: 0 },
+  };
+  assert.equal(upgradeRelic(base, l.id, 1), base);
+  assert.equal(rollBoss(base, i * 2, 0.099).legendary[l.id], 10);
+  let hunter = base;
+  for (let k = 1; k <= 10; k++) {
+    const drop = rollBoss(hunter, 2 * i + (k % 2), 0.99);
+    hunter = {
+      ...hunter,
+      campaign: { ...hunter.campaign, legendary: drop.legendary },
+    };
+    assert.equal(bossProgress(hunter, l.id), k);
+    if (k < 10) assert.equal(equipRelic(hunter, l.id), hunter);
+  }
+  assert.equal(rollBoss(hunter, i * 2, 0), undefined);
+  const ready = upgradeRelic(equipRelic(hunter, l.id), l.id, 1);
+  assert.equal(ready.gold, 100);
+  const game = start(ready, 0, {}, date);
+  const run = game.campaign.run;
+  assert.equal(run.relic.level, 2);
+  run.hp = 1;
+  run.enemy = 999;
+  const after = invoke(game);
+  const next = after.campaign.run;
+  if (i === 0) assert.equal(next.hp, 1 + Math.ceil((999 - next.enemy) * 0.4));
+  if (i === 1) {
+    assert.equal(intent(next).damage, 0);
+    const thaw = play(after, [], "Strike", date).user.campaign.run;
+    assert.equal(thaw.hp, 1);
+    assert(!thaw.frozen);
+  }
+  if (i === 2)
+    assert.equal(
+      cast(run.relic, 30, 100, 0, 49, 100).damage,
+      2 * cast(run.relic, 30, 100, 0, 50, 100).damage,
+    );
+}
+const boss = start({ ...u, gold: 0 }, 0, {}, date);
+boss.campaign.legendary = { ruby: 9 };
+boss.campaign.run.room = 2;
+boss.campaign.run.enemy = 1;
+const win = play(boss, [], "Strike", date).user;
+assert.equal(win.campaign.legendary.ruby, 10);
+assert.match(win.campaign.run.reward, /Crimson Fang/);
+boss.campaign.paid = [date];
+assert.equal(play(boss, [], "Strike", date).user.campaign.legendary.ruby, 9);
+console.log(
+  "Legendary rolls, guarantees, practice exclusions and powers passed",
+);

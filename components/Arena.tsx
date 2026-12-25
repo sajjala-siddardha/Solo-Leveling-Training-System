@@ -243,7 +243,78 @@ export default function Arena({
       const color = run.relic.color;
       part(jewel, 1, color, 0, 0, 0, 0.23, 0.36, 0.18, true);
       part(jewel, 1, "#ffffff", 0, 0, 0.11, 0.09, 0.2, 0.05, true);
-      part(jewel, 4, color, 0, 0, 0.04, 0.22, 0.22, 0.22, true);
+      const rank = run.relic.level;
+      if (run.relic.id === "void")
+        part(
+          jewel,
+          2,
+          "#100d27",
+          0,
+          0,
+          0.16,
+          0.17,
+          0.04,
+          0.17,
+          true,
+        ).rotation.x = Math.PI / 2;
+      if (run.relic.id === "ruby")
+        part(
+          jewel,
+          3,
+          "#fff2ea",
+          0,
+          -0.18,
+          0.09,
+          0.14,
+          0.27,
+          0.09,
+          true,
+        ).rotation.z = Math.PI;
+      if (run.relic.id === "frost")
+        for (let i = 0; i < 3; i++)
+          part(
+            jewel,
+            0,
+            "#ffffff",
+            0,
+            0,
+            0.14,
+            0.025,
+            0.34,
+            0.03,
+            true,
+          ).rotation.z = (i * Math.PI) / 3;
+      if (rank >= 3)
+        for (const side of [-1, 1])
+          for (let i = 0; i < 3; i++)
+            part(
+              jewel,
+              1,
+              color,
+              side * (0.23 - i * 0.025),
+              0.09 - i * 0.09,
+              0,
+              0.095,
+              0.31 - i * 0.04,
+              0.07,
+              true,
+            ).rotation.z = -side * (0.99 + 0.18 * i);
+      if (rank >= 4)
+        for (let i = -1; i <= 1; i++)
+          part(
+            jewel,
+            3,
+            "#ffd477",
+            i * 0.09,
+            0.235,
+            0.015,
+            0.094,
+            i ? 0.17 : 0.28,
+            0.08,
+            true,
+          ).rotation.z = -i * 0.38;
+      if (rank >= 5) part(jewel, 4, "#ffe09a", 0, 0, 0, 0.35, 0.35, 0.36, true);
+      if (rank >= 2) part(jewel, 4, color, 0, 0, 0.04, 0.22, 0.22, 0.22, true);
       for (let i = 0; i < run.relic.level; i++) {
         const angle = (i * Math.PI * 2) / run.relic.level;
         part(

@@ -1,5 +1,5 @@
 import { RelicEffect } from "./RelicEffect";
-import { activeRelic, cast } from "../services/relics";
+import { activeRelic, cast, legends, bossProgress } from "../services/relics";
 import { scout } from "../services/journey";
 const Arena = React.lazy(() =>
   import("./Arena").catch(() => ({ default: () => <></> })),
@@ -263,7 +263,14 @@ export function Raids({
       </div>
     );
     const special = r.relic
-      ? cast(r.relic, b.attack, b.max, r.allies?.length ?? 0)
+      ? cast(
+          r.relic,
+          b.attack,
+          b.max,
+          r.allies?.length ?? 0,
+          r.enemy,
+          enemyMax(r.gate, r.room),
+        )
       : undefined;
     return (
       <section
@@ -515,6 +522,16 @@ export function Raids({
             </p>
             <p>
               {c.best[i] ? "Best · " + c.best[i] + " turns" : "Loot · " + g[9]}
+            </p>
+            <p style={{ color: legends[Math.floor(i / 2)].color }}>
+              ★ {legends[Math.floor(i / 2)].name} ·{" "}
+              {bossProgress(u, legends[Math.floor(i / 2)].id) >= 10
+                ? "Owned"
+                : c.paid[i] === date
+                  ? "Next roll tomorrow"
+                  : bossProgress(u, legends[Math.floor(i / 2)].id) === 9
+                    ? "Guaranteed"
+                    : "10% chance"}
             </p>
             {target === i && c.bounty !== date && <b>Daily bounty +250 G</b>}
             <button

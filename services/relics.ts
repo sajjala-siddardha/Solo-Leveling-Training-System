@@ -1,4 +1,43 @@
 import type { User } from "../types";
+export const legends = [
+  {
+    id: "ruby",
+    name: "Crimson Fang",
+    color: "#ff597e",
+    goal: "Cinder Hollow or Glass Crypt",
+    effect: "Drain 40% of damage dealt",
+  },
+  {
+    id: "frost",
+    name: "Winter Crown",
+    color: "#95bcff",
+    goal: "Thorn Chapel or Violet Rift",
+    effect: "Freeze the enemy for another turn",
+  },
+  {
+    id: "void",
+    name: "Eclipse Eye",
+    color: "#ffd573",
+    goal: "Sunken Forge or Night Spire",
+    effect: "Double damage below half enemy HP",
+  },
+];
+export const forms = ["Shard", "Faceted", "Winged", "Crowned", "Ascendant"];
+export function bossProgress(u: User, id: string) {
+  return u.campaign?.legendary?.[id] ?? 0;
+}
+export function rollBoss(u: User, gate: number, roll: number) {
+  const relic = legends[Math.floor(gate / 2)];
+  const count = bossProgress(u, relic.id);
+  if (count >= 10) return;
+  const found = count >= 9 || roll < 0.1;
+  return {
+    legendary: { ...u.campaign?.legendary, [relic.id]: found ? 10 : count + 1 },
+    text: found
+      ? "★ Legendary drop · " + relic.name + " unlocked in the Vault"
+      : relic.name + " · " + (count + 1) + "/10 clears",
+  };
+}
 export function collection(u: User) {
   const clears = new Set(
     u.history.filter((h) => h.completed).map((h) => h.date),
@@ -41,6 +80,7 @@ export function collection(u: User) {
       value: u.reflexBest ? 1 : 0,
       target: 1,
     },
+    ...legends.map((l) => ({ ...l, target: 10, value: bossProgress(u, l.id) })),
   ];
 }
 export function activeRelic(u: User) {
@@ -117,12 +157,35 @@ export function power(id: string, level: number) {
         heal: 0,
         energy: Math.min(5, 2 + step),
       };
+    case "ruby":
+      return {
+        name: "Blood Moon",
+        percent: 150 + 24 * step,
+        heal: 0,
+        energy: 0,
+      };
+    case "frost":
+      return {
+        name: "Glacial Prison",
+        percent: 130 + 22 * step,
+        heal: 0,
+        energy: 0,
+      };
+    case "void":
+      return {
+        name: "Event Horizon",
+        percent: 145 + 25 * step,
+        heal: 0,
+        energy: 0,
+      };
     default:
       throw Error("Unknown relic");
   }
 }
 export function describePower(id: string, level: number) {
   const p = power(id, level);
+  const rare = legends.find((x) => x.id === id);
+  if (rare) return p.percent + "% attack · " + rare.effect;
   return (
     p.percent +
     "% attack" +
@@ -145,13 +208,22 @@ export function cast(
   attack: number,
   max: number,
   allies: number,
+  enemy = Infinity,
+  enemyMax = 0,
 ) {
   const p = power(relic.id, relic.level);
   const hits = relic.id === "night" ? 1 + allies : 1;
+  const damage =
+    Math.ceil((attack * p.percent) / 100) *
+    hits *
+    (relic.id === "void" && enemy * 2 < enemyMax ? 2 : 1);
   return {
     name: p.name,
-    damage: Math.ceil((attack * p.percent) / 100) * hits,
-    heal: Math.ceil((max * p.heal) / 100),
+    damage,
+    heal:
+      relic.id === "ruby"
+        ? Math.ceil(Math.min(enemy, damage) * 0.4)
+        : Math.ceil((max * p.heal) / 100),
     energy: p.energy,
     hits,
   };
