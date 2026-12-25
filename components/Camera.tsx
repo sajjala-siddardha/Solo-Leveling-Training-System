@@ -66,7 +66,7 @@ export function Camera({
       let prev = -100,
         side = -1,
         hit = tracker(),
-        verifiedUntil = 0,
+        verified = false,
         checking = false,
         lastCheck = -5000,
         epoch = 0,
@@ -74,14 +74,14 @@ export function Camera({
         lastTip = -8000,
         tipSince = 0,
         hold = 0;
-      let pushCount = 0;
+      const counts = new Map<number, number>();
       let pushPhase = "Start with arms extended";
       let tip = "",
         identity = "Face the camera alone to verify.",
         center: number[] = [];
       function reset(message: string) {
-        if (verifiedUntil || checking) epoch++;
-        verifiedUntil = 0;
+        if (verified || checking) epoch++;
+        verified = false;
         hit = tracker();
         side = -1;
         identity = message;
@@ -92,7 +92,7 @@ export function Camera({
           tip = message;
           tipSince = t;
         }
-        if (message && t - tipSince > 1100 && t - lastTip > 7000) {
+        if (message && t - tipSince > 600 && t - lastTip > 5000) {
           feedback.current(message);
           lastTip = t;
         }
@@ -154,7 +154,8 @@ export function Camera({
               lastSeen = t;
               if (
                 !checking &&
-                t - lastCheck > (verifiedUntil > t ? 4000 : 1100) &&
+                !verified &&
+                t - lastCheck > 1100 &&
                 p[0].visibility > 0.55
               ) {
                 checking = true;
@@ -178,7 +179,8 @@ export function Camera({
                       identity = "Look toward the camera to verify.";
                       return;
                     }
-                    verifiedUntil = performance.now() + 15000;
+                    verified = true;
+                    feedback.current("Verified. Begin when ready.");
                     identity = "Hunter verified";
                   })
                   .catch(() => {
@@ -191,14 +193,9 @@ export function Camera({
                   })
                   .finally(() => (checking = false));
               }
-              if (t >= verifiedUntil) {
+              if (!verified) {
                 hit = tracker();
-                if (t >= hold)
-                  set(
-                    identity === "Hunter verified"
-                      ? "Face the camera to renew verification."
-                      : identity,
-                  );
+                if (t >= hold) set(identity);
                 guide("Look toward the camera.", t);
               } else {
                 const visible = (i: number) =>
@@ -224,36 +221,21 @@ export function Camera({
                 guide(hint, t);
                 const id = hit(list, t);
                 if (id !== undefined) {
-                  const token = epoch;
-                  const credit = () => {
-                    if (
-                      closed ||
-                      epoch !== token ||
-                      verifiedUntil <= performance.now()
-                    )
-                      return;
-                    if (checking) {
-                      setTimeout(credit, 80);
-                      return;
-                    }
-                    const result = callback.current(id);
-                    if (id === 16) pushCount++;
-                    set(
-                      id === 16
-                        ? "Push-ups · " +
-                            pushCount +
-                            " this session · " +
-                            result
-                        : result,
-                    );
-                    hold = performance.now() + 1600;
-                  };
-                  credit();
+                  const count = (counts.get(id) ?? 0) + 1;
+                  counts.set(id, count);
+                  feedback.current(String(count));
+                  const result = callback.current(id);
+                  set(count + " this session · " + result);
+                  hold = t + 1050;
                 } else if (t >= hold)
                   set(
                     hint ||
                       (push
-                        ? "Push-ups · " + pushCount + " · " + pushPhase
+                        ? (push.front ? "Front" : "Side") +
+                          " · Push-ups · " +
+                          (counts.get(16) ?? 0) +
+                          " · " +
+                          pushPhase
                         : "Verified · Watching for a full rep"),
                   );
               }

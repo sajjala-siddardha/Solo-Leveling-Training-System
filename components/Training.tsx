@@ -125,13 +125,21 @@ export function Training({
     choose(0);
     update(daily(day.date, user.level, f, n, k));
   }
-  function speak(s: string) {
+  function speak(s: string, queue = false) {
     if (!window.speechSynthesis) return;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(new SpeechSynthesisUtterance(s));
+    if (!queue) speechSynthesis.cancel();
+    const line = new SpeechSynthesisUtterance(s);
+    if (/^\d+$/.test(s)) line.rate = 1.22;
+    speechSynthesis.speak(line);
   }
   useEffect(() => {
     if (!voice) return;
+    if (cam) {
+      if (locked || ready)
+        speak(locked ? "Gate cleared" : "Session complete", true);
+      return;
+    }
+    if (locked || ready) return;
     speak(
       locked
         ? "Gate cleared"
@@ -144,7 +152,7 @@ export function Training({
               : name + ". " + task.goal + " reps. " + cue,
     );
     return () => window.speechSynthesis?.cancel();
-  }, [voice, idx, name, task.count, task.goal, locked, ready]);
+  }, [voice, idx, name, task.count, task.goal, locked, ready, cam]);
   useEffect(() => {
     if (ready || locked) camera(false);
   }, [ready, locked]);
@@ -319,9 +327,10 @@ export function Training({
           <p>{cue}</p>
           {!cam && (
             <p>
-              For push-ups, place the phone to your side with shoulders, elbows,
-              wrists, hips and knees in view. Begin at the top. Say “System, add
-              10 push-ups” to add a missing goal.
+              For front push-ups, put the phone low, centered in front of your
+              hands. Keep both shoulders, elbows, wrists and hips visible. Side
+              view also works. Begin at the top. Say “System, add 10 push-ups”
+              to add a missing goal.
             </p>
           )}
           {!cam && <PoseGuide id={task.id} />}
@@ -344,13 +353,13 @@ export function Training({
                   enroll={!registered}
                   registered={() => register(true)}
                   coach={(msg) => {
-                    if (voice) speak(msg);
+                    if (voice) speak(msg, true);
                   }}
                   rep={(id) => {
                     const i = route(id, items);
                     if (i < 0)
                       return id === 16
-                        ? "No open quest target"
+                        ? "Push-ups · no open quest target"
                         : moves[id][0] + " pattern · no open goal";
                     const next = logRep(plan, i, 1, true);
                     select(i);
@@ -389,6 +398,7 @@ export function Training({
                     onClick={() => {
                       if (cam) {
                         camera(false);
+                        window.speechSynthesis?.cancel();
                         talk(false);
                         return;
                       }
@@ -415,15 +425,18 @@ export function Training({
                   <p>
                     ◉ Auto camera · Do any marked exercise in any order. Face
                     forward for arm sweeps and side steps, sideways for squats
-                    and floor work. Similar variants credit the first unfinished
-                    match. The final target clears your quest.
+                    and most floor work. For shoulder rolls, use a side view
+                    with your ear visible. Similar variants credit the first
+                    unfinished match. The final target clears your quest.
                   </p>
                   <p>
                     Only register yourself. Your first face template stays in
                     this browser for this Gmail until removed. No video or
-                    template is uploaded. Checks repeat during training and can
-                    make mistakes. Look toward the camera when prompted. Manual
-                    reps are separate.
+                    template is uploaded. Verify once, then look where
+                    comfortable. Losing the tracked person or detecting someone
+                    else pauses counting and requires a new check. Continuous
+                    tracking can make mistakes. Voice counts start at one per
+                    movement each camera session. Manual reps are separate.
                   </p>
                   {registered && !cam && (
                     <button disabled={pending} onClick={() => void setup(true)}>
@@ -487,7 +500,10 @@ export function Training({
                 <button
                   disabled={!window.speechSynthesis}
                   aria-pressed={voice}
-                  onClick={() => talk(!voice)}
+                  onClick={() => {
+                    if (voice) window.speechSynthesis?.cancel();
+                    talk(!voice);
+                  }}
                 >
                   Voice {voice ? "on" : "off"}
                 </button>

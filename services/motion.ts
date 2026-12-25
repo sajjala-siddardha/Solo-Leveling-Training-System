@@ -14,6 +14,7 @@ export const families = [
   [11],
   [19],
   [4],
+  [5],
   [9],
   [3],
   [8],
@@ -30,7 +31,14 @@ function angle(a: Joint, b: Joint, c: Joint) {
   return (Math.acos(Math.cos(d(a) - d(c))) * 180) / Math.PI;
 }
 const dist = (a: Joint, b: Joint) => Math.hypot(a.x - b.x, a.y - b.y);
-type Signal = { depth?: number; id: number; home: boolean; peak: boolean };
+type Signal = {
+  front?: boolean;
+  anchor?: number;
+  depth?: number;
+  id: number;
+  home: boolean;
+  peak: boolean;
+};
 export function signals(raw: Joint[], w: number, h: number, side: number) {
   const p = raw.map((j) => ({ ...j, x: j.x * w, y: j.y * h }));
   const ok = (...ids: number[]) => ids.every((i) => p[i]?.visibility > 0.6);
@@ -38,6 +46,47 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
   const add = (id: number, home: boolean, peak: boolean) =>
     list.push({ id, home, peak });
   const result = (tip = "") => ({ list, tip });
+  // Front view compresses the torso. Measure chest height against shoulder width instead.
+  const span = Math.abs(p[11].x - p[12].x);
+  const sy = (p[11].y + p[12].y) / 2;
+  const wy = (p[15].y + p[16].y) / 2;
+  const pelvis = [23, 24].filter((i) => ok(i));
+  const floor =
+    pelvis.length > 0 &&
+    pelvis.every(
+      (i) =>
+        p[i].y - sy < 0.95 * span &&
+        p[i].y - sy > -0.95 * span &&
+        p[i].y < wy + 0.08 * span,
+    ) &&
+    ![25, 26].some((i) => ok(i) && p[i].y > wy + 0.32 * span);
+  if (
+    ok(11, 12, 13, 14, 15, 16) &&
+    span > Math.min(w, h) * 0.18 &&
+    floor &&
+    wy > sy + 0.07 * span &&
+    Math.abs(p[15].x - p[16].x) > 0.66 * span &&
+    Math.abs(p[15].y - p[16].y) < 0.36 * span &&
+    (p[11].x - p[12].x) * (p[15].x - p[16].x) > 0
+  ) {
+    const left = angle(p[11], p[13], p[15]),
+      right = angle(p[12], p[14], p[16]);
+    if (
+      Math.abs(p[11].y - p[12].y) > 0.21 * span ||
+      Math.abs(left - right) > 40
+    )
+      return result("Keep your shoulders level and move both arms together.");
+    const depth = (wy - sy) / span;
+    list.push({
+      id: 16,
+      front: true,
+      anchor: wy / h,
+      depth,
+      home: Math.min(left, right) > 135 && depth > 0.56,
+      peak: Math.max(left, right) < 127,
+    });
+    return result();
+  }
   if (!ok(11 + side, 23 + side))
     return result("Keep your shoulders and hips in view.");
   const [s, e, r, b, k, a] = [11, 13, 15, 23, 25, 27].map((i) => p[i + side]);
@@ -54,16 +103,37 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
     reach = arms ? angle(b, s, e) : 0;
   const wide = ok(27, 28) && Math.abs(p[27].x - p[28].x) > l * 0.85;
   const front = ok(11, 12) && dist(p[11], p[12]) > l * 0.5;
-  if (up && legs && ok(29 + side, 31 + side) && knee > 145) {
+  if (up && tilt > 0.9 && arms && reach < 27 && elbow > 143 && ok(7 + side)) {
+    const gap = (s.y - p[7 + side].y) / l;
+    add(5, gap > 0.29, gap < 0.205 && gap > 0.02);
+  }
+  if (up && legs && ok(29 + side, 31 + side) && knee > 128) {
     const heel = p[29 + side],
       toe = p[31 + side],
       lift = (toe.y - heel.y) / l;
-    add(3, Math.abs(lift) < 0.065, lift > 0.14);
+    if (knee > 145) add(3, Math.abs(lift) < 0.065, lift > 0.14);
     add(
       8,
       Math.abs(lift) < 0.065 && Math.abs(a.x - b.x) < l * 0.33,
       lift < -0.09 && Math.abs(a.x - b.x) > l * 0.39,
     );
+  }
+  if (up && ok(25, 26, 27, 28)) {
+    const other = 1 - side,
+      ankle = p[27 + other],
+      otherHip = p[23 + other];
+    if (
+      ok(23 + other, 29 + other, 31 + other) &&
+      angle(otherHip, p[25 + other], ankle) > 128
+    ) {
+      const lift = (p[31 + other].y - p[29 + other].y) / l;
+      const raised = lift < -0.09 && Math.abs(ankle.x - otherHip.x) > l * 0.39;
+      const tap = list.find((x) => x.id === 8);
+      if (tap && raised) {
+        tap.home = false;
+        tap.peak = true;
+      }
+    }
   }
   if (flat && legs && arms && ok(25, 26, 27, 28, 15, 16)) {
     const ankles = [p[27], p[28]],
@@ -98,6 +168,20 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
       knee < 120 && k.y > b.y - 0.05 * l && k.y < b.y + 0.24 * l,
       knee < 125 && k.y < b.y - 0.26 * l,
     );
+    if (ok(23, 24, 25, 26, 27, 28)) {
+      const j = 1 - side;
+      const otherKnee = angle(p[23 + j], p[25 + j], p[27 + j]);
+      const march = list.find((x) => x.id === 4)!;
+      if (otherKnee < 125 && p[25 + j].y < p[23 + j].y - 0.26 * l) {
+        march.home = false;
+        march.peak = true;
+      }
+      const lunge = list.find((x) => x.id === 17)!;
+      if (split && otherKnee < 117) {
+        lunge.home = false;
+        lunge.peak = true;
+      }
+    }
     if (
       front &&
       ok(25, 26, 27, 28) &&
@@ -153,6 +237,7 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
   }
   if (
     !push &&
+    knee > 130 &&
     arms &&
     legs &&
     Math.abs(a.y - s.y) < 0.55 * l &&
@@ -165,6 +250,17 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
       tip: "Check your hips. Keep shoulders, hips and knees aligned.",
     };
   }
+  if (
+    up &&
+    arms &&
+    front &&
+    ok(13, 14, 15, 16) &&
+    reach > 75 &&
+    elbow > 140 &&
+    Math.abs(p[15].y - p[16].y) > l * 0.75 &&
+    Math.abs(p[13].y - p[14].y) > l * 0.5
+  )
+    return { list: [], tip: "For arm sweeps, raise both arms together." };
   if (arms) {
     if (
       up &&
@@ -177,7 +273,7 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
     )
       return result("For curls, keep your elbows close to your sides.");
     if (up && tilt > 0.88 && reach < 42) add(7, elbow > 148, elbow < 88);
-    if (up && elbow > 135) add(2, reach < 29, reach > 80);
+    if (up && elbow > 135) add(2, reach < 29, reach > 78);
     if (up && front && ok(15, 16) && r.y < s.y)
       add(9, elbow < 115 && reach > 55, elbow > 149 && reach > 135);
     if (
@@ -187,7 +283,7 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
       reach < 43 &&
       Math.abs(e.x - s.x) > 0.21 * l
     )
-      add(22, elbow < 114, elbow > 154);
+      add(22, elbow < 130, elbow > 154);
     if (
       !flat &&
       b.y > s.y &&
@@ -205,9 +301,9 @@ export function signals(raw: Joint[], w: number, h: number, side: number) {
     }
   }
   if (legs && (!arms || r.y < s.y + 0.23 * l)) {
-    if (flat && knee > 132)
+    if (flat && knee > 125)
       add(21, hip > 151, hip < 115 && k.y < b.y - 0.3 * l);
-    if (knee < 129 && k.y < b.y - 0.22 * l && Math.abs(a.y - s.y) < 0.35 * l)
+    if (knee < 141 && k.y < b.y - 0.13 * l && Math.abs(a.y - s.y) < 0.35 * l)
       add(
         11,
         Math.abs(b.y - s.y) < 0.17 * l,
@@ -227,6 +323,8 @@ export function tracker() {
         start: number;
         last: number;
         top?: number;
+        front?: boolean;
+        anchor?: number;
       }
     >(),
     lastRep = -Infinity;
@@ -237,10 +335,18 @@ export function tracker() {
         (id !== 16 || now - phases.get(id)!.last > 240)
       )
         phases.delete(id);
-    for (const { id, home, peak, depth } of list) {
+    for (const { id, home, peak, depth, front, anchor } of list) {
       let f = phases.get(id);
-      if (!f || now - f.last > 450 || now - f.start > 12000) {
-        f = { phase: 0, stable: 0, start: now, last: now };
+      if (
+        !f ||
+        f.front !== front ||
+        (anchor !== undefined &&
+          f.anchor !== undefined &&
+          Math.abs(anchor - f.anchor) > 0.09) ||
+        now - f.last > 450 ||
+        now - f.start > 12000
+      ) {
+        f = { phase: 0, stable: 0, start: now, last: now, front, anchor };
         phases.set(id, f);
       }
       f.last = now;
@@ -248,7 +354,7 @@ export function tracker() {
         f.top = Math.max(f.top ?? 0, depth);
       const down =
         id === 16 && depth !== undefined
-          ? peak && depth < (f.top ?? 0) - 0.13
+          ? peak && depth < (f.top ?? 0) - (front ? 0.21 : 0.13)
           : peak;
       const up =
         id === 16 && depth !== undefined && f.phase === 2
@@ -282,6 +388,8 @@ export function tracker() {
           start: now,
           last: now,
           top: depth,
+          front,
+          anchor,
         });
         if (valid) {
           lastRep = now;
