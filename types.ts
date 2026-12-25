@@ -76,6 +76,8 @@ export interface Equipment {
 export interface User {
   notes?: string[];
   aura?: string;
+  relic?: string;
+  reflexBest?: number;
   studyStart?: number;
   studyDays?: string[];
   calendarId?: string;

@@ -1,0 +1,121 @@
+.relicVault {
+  display: grid;
+  gap: 16px;
+  color: #e9f3ff;
+}
+.relicVault section {
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #334268;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 90% 0, #18244a, transparent 60%), #090f21;
+}
+.relicVault header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.relicVault h2,
+.relicVault h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.relicVault p {
+  font-size: 0.9rem;
+  color: #bbcadf;
+  margin: 10px 0;
+}
+.relicVault small {
+  font: 12px monospace;
+  letter-spacing: 0.02em;
+}
+.relicGrid,
+.relicDays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.relicGrid button {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #344269;
+  border-radius: 14px;
+  background: #0c142b;
+  padding: 8px 5px 14px;
+}
+.relicGrid svg {
+  width: 100%;
+  max-width: 158px;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+.relicGrid button:disabled {
+  filter: saturate(0.25);
+}
+.relicGrid button[aria-pressed="true"] {
+  border-color: currentColor;
+  background: linear-gradient(140deg, #152543, #13182b);
+  box-shadow: inset 0 0 15px #5dbaff22;
+}
+.relicGrid span {
+  font-size: 0.84rem;
+  color: #deeeff;
+}
+.relicGrid small {
+  margin-top: auto;
+  padding-top: 5px;
+}
+.relicVault .reflex {
+  width: 100%;
+  padding: 22px 0;
+  margin: 4px 0 12px;
+  border-radius: 12px;
+  border: 1px solid #907add;
+  background: #261952;
+  font-weight: bold;
+  touch-action: manipulation;
+}
+.reflex span {
+  margin-right: 12px;
+  font-size: 1.5rem;
+}
+.relicVault .reflex.wait {
+  background: #281625;
+  border-color: #bf6878;
+}
+.relicVault .reflex.strike {
+  color: #062022;
+  background: #69ffc5;
+  border-color: white;
+}
+.relicDays {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.relicDays button {
+  border-radius: 6px;
+  background: #19233b;
+  color: #afbed8;
+  min-height: 36px;
+  font: 13px monospace;
+}
+.relicDays button.complete {
+  background: #48d9ed;
+  color: #041526;
+}
+.relicDays button.partial {
+  background: #6543a0;
+  color: white;
+}
+.relicDays button[aria-pressed="true"] {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+@media (min-width: 850px) {
+  .relicGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

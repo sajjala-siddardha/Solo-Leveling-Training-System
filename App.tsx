@@ -1,3 +1,4 @@
+import { Vault } from "./components/Vault";
 import { Journey } from "./components/Journey";
 import { recall } from "./services/journey";
 import { ReleaseCheck } from "./components/ReleaseCheck";
@@ -368,7 +369,7 @@ const App: React.FC = () => {
       .trim()
       .replace(/^(hey )?system[, ]+/, "")
       .match(
-        /^(?:open|show|go to) (?:the |my )?(training|dungeons|shadow army|journey|shop|item box)[.!?]?$/,
+        /^(?:open|show|go to) (?:the |my )?(training|dungeons|shadow army|journey|vault|shop|item box)[.!?]?$/,
       );
     if (navigation) {
       const destination = navigation[1];
@@ -624,12 +625,26 @@ const App: React.FC = () => {
           className="huntTabs"
           style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}
         >
-          {["Training", "Dungeons", "Shadow army", "Journey"].map((n) => (
-            <button key={n} aria-pressed={screen === n} onClick={() => tab(n)}>
-              {n}
-            </button>
-          ))}
+          {["Training", "Dungeons", "Shadow army", "Journey", "Vault"].map(
+            (n) => (
+              <button
+                key={n}
+                style={
+                  n === "Vault"
+                    ? { gridColumn: "1/-1", color: "#ffcd70" }
+                    : undefined
+                }
+                aria-pressed={screen === n}
+                onClick={() => tab(n)}
+              >
+                {n}
+              </button>
+            ),
+          )}
         </div>
+        {screen === "Vault" && (
+          <Vault key={user.email} u={user} date={todayStr} save={setUser} />
+        )}
         {screen === "Journey" && (
           <Journey u={user} date={todayStr} save={setUser} />
         )}

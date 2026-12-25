@@ -1,3 +1,4 @@
+import { activeRelic } from "./relics.ts";
 import type { User, Stats } from "../types";
 import type { InventoryItem } from "./inventoryService";
 export const gates = [
@@ -103,8 +104,8 @@ export type Run = {
   reward?: string;
 };
 export type Campaign = {
-  scout?:{id:number;end:number};
-  names?:Record<number,string>;
+  scout?: { id: number; end: number };
+  names?: Record<number, string>;
   ranks: number[];
   squad: number[];
   essence: number;
@@ -117,6 +118,7 @@ export const campaign = (u: User): Campaign =>
   u.campaign ?? { ranks: [], squad: [], essence: 0, paid: [], best: [] };
 export function build(u: User, bonus: Partial<Stats>, date: string) {
   const c = campaign(u);
+  const relic = activeRelic(u)?.id;
   const tasks = u.history.find((h) => h.date === date)?.plan?.items ?? [];
   const sets = tasks.filter((t) => t.count >= t.goal).length;
   const clears = u.history.filter(
@@ -131,20 +133,35 @@ export function build(u: User, bonus: Partial<Stats>, date: string) {
       (n, i) => n + (gates[i][3] === trait ? c.ranks[i] * (i + 2) : 0),
       0,
     );
-  const attack = 6 + u.level * 2 + stat("strength") + sets + aid("Fury");
+  const attack =
+    6 +
+    u.level * 2 +
+    stat("strength") +
+    sets +
+    aid("Fury") +
+    (relic === "sun" ? 4 : 0);
   return {
     attack,
-    max: 60 + stat("vitality") * 4 + u.level * 6 + clears * 5,
+    max:
+      60 +
+      stat("vitality") * 4 +
+      u.level * 6 +
+      clears * 5 +
+      (relic === "tide" ? 35 : 0),
     armor: Math.floor((stat("vitality") + stat("agility")) / 5) + aid("Ward"),
     crit: Math.max(2, 6 - Math.floor(stat("sense") / 6)),
     burst: attack + stat("intelligence") * 2 + stat("agility"),
     legion: c.squad.length
       ? attack +
         c.squad.reduce((s, i) => s + 8 + c.ranks[i] * (i + 3) * 3, 0) +
+        (relic === "night" ? 25 : 0) +
         stat("sense")
       : 0,
     heal: aid("Mend") * 2,
-    initial: Math.min(5, 1 + Math.floor(sets / 2) + aid("Focus")),
+    initial: Math.min(
+      5,
+      1 + Math.floor(sets / 2) + aid("Focus") + (relic === "spark" ? 1 : 0),
+    ),
     sets,
     clears,
   };
@@ -165,7 +182,7 @@ export function bounty(u: User, date: string) {
 export function army(u: User, i: number, promote = false): User {
   const c = campaign(u),
     rank = c.ranks[i];
-  if (c.scout?.id===i || !rank || (c.run && !c.run.result)) return u;
+  if (c.scout?.id === i || !rank || (c.run && !c.run.result)) return u;
   const ranks = [...c.ranks];
   if (promote) {
     if (rank >= 5 || c.essence < rank * 2) return u;

@@ -1,3 +1,4 @@
+import { activeRelic } from "../services/relics";
 import { scout } from "../services/journey";
 const Arena = React.lazy(() =>
   import("./Arena").catch(() => ({ default: () => <></> })),
@@ -439,6 +440,11 @@ export function Raids({
     <section className="arena raid">
       <small>DUNGEONS　/　{c.ranks.length} OF 6 CLEARED</small>
       <h2>Choose a gate</h2>
+      <p>
+        {activeRelic(u)
+          ? activeRelic(u)!.name + " · " + activeRelic(u)!.effect
+          : "Visit the Vault to equip a relic."}
+      </p>
       <p>
         Attack {stats.attack} · Health {stats.max} · Armor {stats.armor} · Burst{" "}
         {stats.burst}
