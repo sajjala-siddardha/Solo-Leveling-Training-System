@@ -6,6 +6,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  reauthenticateWithPopup,
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
@@ -116,4 +117,17 @@ export function sync(data: Save) {
   const result = pending.then(write);
   pending = result.catch(() => {});
   return result;
+}
+
+export async function confirmHunter(email: string) {
+  const account = auth.currentUser;
+  if (
+    !account?.emailVerified ||
+    account.email?.toLowerCase() !== email.toLowerCase()
+  )
+    throw Error("Sign in first");
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  await reauthenticateWithPopup(account, provider);
+  if (auth.currentUser?.uid !== account.uid) throw Error("Account changed");
 }

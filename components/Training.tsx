@@ -1,3 +1,5 @@
+import { route, supported } from "../services/motion";
+import { confirmHunter } from "../services/cloud";
 import type { WorkoutControl } from "./VoiceControl";
 import { PoseGuide } from "./PoseGuide";
 import { routine, logRep } from "../services/training";
@@ -16,6 +18,7 @@ import { Camera } from "./Camera";
 import { User, DailyProgress } from "../types";
 import { generateSystemMessage } from "../services/geminiService";
 export function Training({
+  preview,
   control,
   user,
   day,
@@ -23,6 +26,7 @@ export function Training({
   claim,
   payout,
 }: {
+  preview: boolean;
   control: React.MutableRefObject<WorkoutControl | null>;
   payout: { xp: number; gold: number };
   user: User;
@@ -30,6 +34,52 @@ export function Training({
   update: (plan: Plan, fromCamera?: boolean) => void;
   claim: () => void;
 }) {
+  const hunter = "hunter-camera-v1:" + user.email.toLowerCase();
+  const [registered, register] = useState(() => {
+    try {
+      return !!localStorage.getItem(hunter);
+    } catch {
+      return false;
+    }
+  });
+  const [pending, wait] = useState(false),
+    [notice, notify] = useState("");
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  async function setup(remove = false) {
+    if (pending || document.hidden) return;
+    notify("");
+    wait(true);
+    try {
+      if (
+        remove &&
+        !confirm(
+          "Remove this browser’s saved face template? Camera access will require registration again.",
+        )
+      )
+        return;
+      await confirmHunter(user.email);
+      if (!alive.current || document.hidden) return;
+      if (remove) {
+        localStorage.removeItem(hunter);
+        register(false);
+        return;
+      }
+      camera(true);
+      talk(true);
+    } catch {
+      notify(
+        "Verify your signed-in Gmail to register or remove a hunter. Allow pop-ups and browser storage.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
   const plan = day.plan || daily(day.date, user.level, user.focus, user.size);
   const [idx, select] = useState(() =>
       Math.max(
@@ -96,8 +146,8 @@ export function Training({
     return () => window.speechSynthesis?.cancel();
   }, [voice, idx, name, task.count, task.goal, locked, ready]);
   useEffect(() => {
-    if (task.count >= task.goal || locked) camera(false);
-  }, [task.count, task.goal, locked]);
+    if (ready || locked) camera(false);
+  }, [ready, locked]);
   useEffect(() => {
     control.current = {
       index: idx,
@@ -116,7 +166,7 @@ export function Training({
           return moves[items[i].id][0];
         }
         if (s === "add one" || s === "undo") {
-          if (cam && s === "add one") return "Camera counting is on.";
+          if (cam) return "Camera counting is on.";
           const n = s === "undo" ? -1 : 1;
           add(n);
           return (
@@ -229,18 +279,30 @@ export function Training({
           </label>
         </fieldset>
       )}
+      <details className="my-3">
+        <summary>Exercise library · {moves.length} pose guides</summary>
+        {moves.map(([title, text], i) => (
+          <div key={i} className="border-b border-slate-700 py-3">
+            <b>
+              {title} · {supported(i) ? "Auto" : "Manual"}
+            </b>
+            <p>{text}</p>
+            <PoseGuide id={i} />
+          </div>
+        ))}
+      </details>
       <div className="station">
         <div>
           {items.map((t, i) => (
             <button
               className={idx === i ? "row chosen" : "row"}
               key={i}
-              onClick={() => choose(i)}
+              onClick={() => (cam ? select(i) : choose(i))}
             >
               <small>{t.count === t.goal ? "✓" : "0" + (i + 1)}</small>
               <b>
                 {moves[t.id][0]}
-                {moves[t.id][2] ? " ◉" : ""}
+                {supported(t.id) ? " ◉" : ""}
               </b>
               <span>
                 {t.count} / {t.goal}
@@ -249,7 +311,10 @@ export function Training({
           ))}
         </div>
         <div className="coach">
-          <small>INSTRUCTOR　/　{mode ? "◉ CAMERA READY" : "MANUAL LOG"}</small>
+          <small>
+            INSTRUCTOR　/　
+            {supported(task.id) ? "◉ CAMERA READY" : "MANUAL LOG"}
+          </small>
           <h3>{name}</h3>
           <p>{cue}</p>
           {!cam && <PoseGuide id={task.id} />}
@@ -268,48 +333,101 @@ export function Training({
             <>
               {cam && (
                 <Camera
-                  exercise={task.id}
-                  key={task.id}
-                  mode={mode}
-                  rep={() => add(1, true)}
+                  hunter={hunter}
+                  enroll={!registered}
+                  registered={() => register(true)}
+                  coach={(msg) => {
+                    if (voice) speak(msg);
+                  }}
+                  rep={(id) => {
+                    const i = route(id, items);
+                    if (i < 0) return moves[id][0] + " pattern · no open goal";
+                    const next = logRep(plan, i, 1, true);
+                    select(i);
+                    update(next, true);
+                    return (
+                      moves[items[i].id][0] +
+                      " · " +
+                      next.items[i].count +
+                      " / " +
+                      items[i].goal
+                    );
+                  }}
                 />
               )}
               <div className="controls">
-                <button aria-label="Undo rep" onClick={() => add(-1)}>
+                <button
+                  aria-label="Undo rep"
+                  disabled={cam}
+                  onClick={() => add(-1)}
+                >
                   −
                 </button>
                 <b>
                   {task.count} / {task.goal}
                 </b>
                 <button
-                  className="prime"
+                  disabled={cam || task.count >= task.goal}
                   onClick={() => add(1)}
-                  disabled={task.count >= task.goal}
                 >
-                  + Rep
+                  + Manual rep
                 </button>
-                {mode && (
+                {!preview && (
                   <button
-                    disabled={task.count >= task.goal}
-                    onClick={() => camera(!cam)}
+                    className="prime"
+                    disabled={pending || ready}
+                    onClick={() => {
+                      if (cam) {
+                        camera(false);
+                        talk(false);
+                        return;
+                      }
+                      if (!registered) {
+                        void setup();
+                        return;
+                      }
+                      camera(true);
+                      talk(true);
+                    }}
                   >
-                    {cam ? "Stop camera" : "Camera"}
+                    {cam
+                      ? "Stop camera"
+                      : registered
+                        ? "Start auto camera"
+                        : "Agree & register my face"}
                   </button>
                 )}
               </div>
-              {mode && (
-                <p>
-                  {mode === "raise" ? "Face the camera." : "Use a side view."}{" "}
-                  Video stays here. Counts are estimates. Camera counts apply to
-                  the selected movement. Signed-in reps save automatically. The
-                  last target clears the quest.
-                </p>
+              {preview ? (
+                <p>Sign in with Gmail to use hunter verification.</p>
+              ) : (
+                <>
+                  <p>
+                    ◉ Auto camera · Do any marked exercise in any order. Face
+                    forward for arm sweeps and side steps, sideways for squats
+                    and floor work. Similar variants credit the first unfinished
+                    match. The final target clears your quest.
+                  </p>
+                  <p>
+                    Only register yourself. Your first face template stays in
+                    this browser for this Gmail until removed. No video or
+                    template is uploaded. Checks repeat during training and can
+                    make mistakes. Look toward the camera when prompted. Manual
+                    reps are separate.
+                  </p>
+                  {registered && !cam && (
+                    <button disabled={pending} onClick={() => void setup(true)}>
+                      Remove local face template
+                    </button>
+                  )}
+                  <p role="status">{notice}</p>
+                </>
               )}
               <div className="controls">
                 <label>
                   Swap movement
                   <select
-                    disabled={!!task.count}
+                    disabled={cam || !!task.count}
                     value={task.id}
                     onChange={(e) => {
                       camera(false);
@@ -343,6 +461,7 @@ export function Training({
                 <label>
                   Reps
                   <select
+                    disabled={cam}
                     value={task.goal}
                     onChange={(e) => change({ goal: +e.target.value })}
                   >

@@ -1,15 +1,22 @@
-import { stance } from "../services/stance";
 import React, { useRef, useState, useEffect } from "react";
-import { counter } from "../services/training";
+import { signals, tracker } from "../services/motion";
 export function Camera({
-  mode,
+  hunter,
+  enroll,
   rep,
-  exercise,
+  coach,
+  registered,
 }: {
-  exercise: number;
-  mode: string;
-  rep: () => void;
+  hunter: string;
+  enroll: boolean;
+  rep: (id: number) => string;
+  coach: (msg: string) => void;
+  registered: () => void;
 }) {
+  const feedback = useRef(coach);
+  feedback.current = coach;
+  const saved = useRef(registered);
+  saved.current = registered;
   const overlay = useRef<HTMLCanvasElement>(null);
   const video = useRef<HTMLVideoElement>(null),
     callback = useRef(rep);
@@ -35,6 +42,8 @@ export function Camera({
     }
     document.addEventListener("visibilitychange", hide);
     async function start() {
+      const match = await (await import("../services/hunter")).matcher();
+      if (closed) return;
       const { FilesetResolver, PoseLandmarker } =
         await import("@mediapipe/tasks-vision");
       if (closed) return;
@@ -43,7 +52,7 @@ export function Camera({
       model = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: "/pose/lite.task" },
         runningMode: "VIDEO",
-        numPoses: 1,
+        numPoses: 2,
       });
       if (closed) return stop();
       stream = await navigator.mediaDevices.getUserMedia({
@@ -56,13 +65,43 @@ export function Camera({
       await v.play();
       let prev = -100,
         side = -1,
-        hit = counter();
+        hit = tracker(),
+        verifiedUntil = 0,
+        checking = false,
+        lastCheck = -5000,
+        epoch = 0,
+        lastSeen = 0,
+        lastTip = -8000,
+        tipSince = 0,
+        hold = 0;
+      let tip = "",
+        identity = "Face the camera alone to verify.",
+        center: number[] = [];
+      function reset(message: string) {
+        if (verifiedUntil || checking) epoch++;
+        verifiedUntil = 0;
+        hit = tracker();
+        side = -1;
+        identity = message;
+        hold = 0;
+      }
+      function guide(message: string, t: number) {
+        if (tip !== message) {
+          tip = message;
+          tipSince = t;
+        }
+        if (message && t - tipSince > 1100 && t - lastTip > 7000) {
+          feedback.current(message);
+          lastTip = t;
+        }
+      }
       function tick(t: number) {
         if (closed) return;
         try {
           if (t - prev >= 80 && v.readyState >= 2) {
             prev = t;
-            const p = model!.detectForVideo(v, t).landmarks[0];
+            const poses = model!.detectForVideo(v, t).landmarks;
+            const p = poses[0];
             const cv = overlay.current!;
             if (cv.width !== v.videoWidth || cv.height !== v.videoHeight) {
               cv.width = v.videoWidth;
@@ -94,36 +133,112 @@ export function Camera({
                 ctx.stroke();
               }
             }
-            const ids =
-              mode === "hip"
-                ? [11, 23, 25]
-                : mode === "knee"
-                  ? [23, 25, 27]
-                  : mode === "raise"
-                    ? [23, 11, 13]
-                    : [11, 13, 15];
-            const valid = (s: number) =>
-              [...ids, 11, 23].every((i) => p?.[i + s]?.visibility > 0.65);
-            if (!p || (!valid(0) && !valid(1))) {
-              set("Move into frame • keep joints visible");
-              hit(NaN, t);
+            if (poses.length !== 1) {
+              reset(
+                poses.length
+                  ? "Multiple people detected. Counting paused."
+                  : "Step into view to verify.",
+              );
+              set(identity);
+              guide(identity, t);
             } else {
-              if (side < 0 || !valid(side)) {
-                side = valid(0) ? 0 : 1;
-                hit = counter();
+              const mid = [(p[11].x + p[12].x) / 2, (p[11].y + p[12].y) / 2];
+              if (
+                t - lastSeen > 650 ||
+                Math.hypot(mid[0] - center[0], mid[1] - center[1]) > 0.24
+              )
+                reset("Please face the camera again.");
+              center = mid;
+              lastSeen = t;
+              if (
+                !checking &&
+                t - lastCheck > (verifiedUntil > t ? 4000 : 1100) &&
+                p[0].visibility > 0.55
+              ) {
+                checking = true;
+                lastCheck = t;
+                const check = epoch;
+                match(v, hunter, enroll, p[0])
+                  .then((res) => {
+                    if (closed || check !== epoch) return;
+                    if (typeof res !== "string") {
+                      if (!enroll || localStorage.getItem(hunter) !== null)
+                        return reset("Restart verification.");
+                      localStorage.setItem(
+                        hunter,
+                        JSON.stringify(Array.from(res)),
+                      );
+                      saved.current();
+                    } else if (res === "different" || res === "multiple") {
+                      reset("Hunter mismatch. Counting paused.");
+                      return;
+                    } else if (res === "missing") {
+                      identity = "Look toward the camera to verify.";
+                      return;
+                    }
+                    verifiedUntil = performance.now() + 15000;
+                    identity = "Hunter verified";
+                  })
+                  .catch(() => {
+                    if (!closed) {
+                      stop();
+                      set(
+                        "Hunter verification unavailable. Check browser storage and reload.",
+                      );
+                    }
+                  })
+                  .finally(() => (checking = false));
               }
-              const [a, b, c] = ids.map((i) => p[i + side]);
-              const dir = (q: typeof a) =>
-                Math.atan2(
-                  (q.y - b.y) * v.videoHeight,
-                  (q.x - b.x) * v.videoWidth,
+              if (t >= verifiedUntil) {
+                hit = tracker();
+                if (t >= hold)
+                  set(
+                    identity === "Hunter verified"
+                      ? "Face the camera to renew verification."
+                      : identity,
+                  );
+                guide("Look toward the camera.", t);
+              } else {
+                const visible = (i: number) =>
+                  [11, 23].every((n) => p[n + i].visibility > 0.6);
+                if (side < 0 || !visible(side)) {
+                  side =
+                    visible(0) &&
+                    (!visible(1) ||
+                      p[11].visibility + p[23].visibility >=
+                        p[12].visibility + p[24].visibility)
+                      ? 0
+                      : 1;
+                  hit = tracker();
+                }
+                const { list, tip: hint } = signals(
+                  p,
+                  cv.width,
+                  cv.height,
+                  side,
                 );
-              const angle =
-                (Math.acos(Math.cos(dir(a) - dir(c))) * 180) / Math.PI;
-              const pose = stance(exercise, p, side, cv.width, cv.height);
-              set(pose.tip || pose.label + " · " + Math.round(angle) + "°");
-              if (hit(pose.tip ? NaN : angle, t, mode === "raise"))
-                callback.current();
+                guide(hint, t);
+                const id = hit(list, t);
+                if (id !== undefined) {
+                  const token = epoch;
+                  const credit = () => {
+                    if (
+                      closed ||
+                      epoch !== token ||
+                      verifiedUntil <= performance.now()
+                    )
+                      return;
+                    if (checking) {
+                      setTimeout(credit, 80);
+                      return;
+                    }
+                    set(callback.current(id));
+                    hold = performance.now() + 1600;
+                  };
+                  credit();
+                } else if (t >= hold)
+                  set(hint || "Verified · Watching for a full rep");
+              }
             }
           }
           frame = requestAnimationFrame(tick);
@@ -144,7 +259,7 @@ export function Camera({
       document.removeEventListener("visibilitychange", hide);
       stop();
     };
-  }, [mode, exercise]);
+  }, [hunter, enroll]);
   return (
     <div>
       <div style={{ position: "relative" }}>

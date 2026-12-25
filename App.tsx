@@ -637,9 +637,10 @@ const App: React.FC = () => {
           !showItemBox &&
           !showShop && (
             <Training
+              preview={demo}
               control={control}
               payout={rewards(user, equippedBonuses)}
-              key={todayStr}
+              key={todayStr + user.email}
               user={user}
               day={todayProgress}
               update={updatePlan}
