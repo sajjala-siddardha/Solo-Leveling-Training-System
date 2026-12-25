@@ -268,7 +268,7 @@ export function BattleStage({
   const kill =
     event &&
     (event.after.room !== run.room || event.after.result === "Victory");
-  const counter = event && !kill && move !== "Elixir";
+  const counter = event && !kill && move !== "Elixir" && move !== "Relic";
   const crit = move === "Strike" && (run.rounds + 1) % run.build.crit === 0;
   const hit = event ? (kill ? run.enemy : run.enemy - event.after.enemy) : 0;
   const lost = counter
@@ -276,7 +276,10 @@ export function BattleStage({
       ? Math.ceil(a.damage * 0.15)
       : a.damage
     : 0;
-  const healed = event && move === "Elixir" ? event.after.hp - run.hp : 0;
+  const healed =
+    event && (move === "Elixir" || (move === "Relic" && !kill))
+      ? Math.max(0, event.after.hp - run.hp)
+      : 0;
   const scale = [0.67, 0.76, 1][run.room];
   const cls = [
     "stage",
@@ -339,6 +342,33 @@ export function BattleStage({
             <g className="fighter">
               <ellipse fill="#030615" rx="86" ry="11" />
               <Hunter gear={gear} />
+              {run.relic && (
+                <g
+                  transform="translate(-13 -128)"
+                  style={{
+                    color: run.relic.color,
+                    filter: "drop-shadow(0 0 6px currentColor)",
+                  }}
+                >
+                  <circle
+                    r="16"
+                    fill="#091427"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path d="M0 -15L11 -2 0 14 -11 -2Z" fill="currentColor" />
+                  <path d="M0 -15L0 14 -7 -2Z" fill="white" />
+                  {Array.from({ length: run.relic.level }, (_, i) => (
+                    <circle
+                      key={i}
+                      cx={i * 6 - (run.relic!.level - 1) * 3}
+                      cy="20"
+                      r="2"
+                      fill="currentColor"
+                    />
+                  ))}
+                </g>
+              )}
             </g>
             {move === "Guard" && (
               <g

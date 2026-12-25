@@ -61,3 +61,98 @@ export function finishTrial(u: User, times: number[]) {
     ? u
     : { ...u, reflexBest: score };
 }
+
+const prices = [100, 250, 500, 900];
+export function relicLevel(u: User, id: string) {
+  const n = u.relicLevels?.[id];
+  return n && Number.isInteger(n) && n >= 1 && n <= 5 ? n : 1;
+}
+export function upgradePrice(u: User, id: string) {
+  return prices[relicLevel(u, id) - 1] ?? 0;
+}
+export function upgradeRelic(u: User, id: string, expected: number) {
+  const cost = upgradePrice(u, id);
+  if (
+    !cost ||
+    !Number.isFinite(u.gold) ||
+    u.gold < cost ||
+    expected !== relicLevel(u, id) ||
+    !collection(u).some((r) => r.id === id && r.value >= r.target)
+  )
+    return u;
+  return {
+    ...u,
+    gold: u.gold - cost,
+    relicLevels: { ...u.relicLevels, [id]: expected + 1 },
+  };
+}
+export function power(id: string, level: number) {
+  const step = level - 1;
+  switch (id) {
+    case "sun":
+      return {
+        name: "Solar Flare",
+        percent: 165 + 25 * step,
+        heal: 0,
+        energy: 0,
+      };
+    case "tide":
+      return {
+        name: "Rising Tide",
+        percent: 55 + 10 * step,
+        heal: 20 + 5 * step,
+        energy: 0,
+      };
+    case "night":
+      return {
+        name: "Phantom Rush",
+        percent: 62 + 10 * step,
+        heal: 0,
+        energy: 0,
+      };
+    case "spark":
+      return {
+        name: "Thunderbolt",
+        percent: 90 + 15 * step,
+        heal: 0,
+        energy: Math.min(5, 2 + step),
+      };
+    default:
+      throw Error("Unknown relic");
+  }
+}
+export function describePower(id: string, level: number) {
+  const p = power(id, level);
+  return (
+    p.percent +
+    "% attack" +
+    (id === "night"
+      ? " per hit · 1 hit + 1 per shadow"
+      : p.heal
+        ? " · heal " + p.heal + "% max HP"
+        : p.energy
+          ? " · +" + p.energy + " energy"
+          : " · single impact")
+  );
+}
+export function captureRelic(u: User) {
+  const r = activeRelic(u);
+  if (!r) return;
+  return { id: r.id, name: r.name, color: r.color, level: relicLevel(u, r.id) };
+}
+export function cast(
+  relic: NonNullable<ReturnType<typeof captureRelic>>,
+  attack: number,
+  max: number,
+  allies: number,
+) {
+  const p = power(relic.id, relic.level);
+  const hits = relic.id === "night" ? 1 + allies : 1;
+  return {
+    name: p.name,
+    damage: Math.ceil((attack * p.percent) / 100) * hits,
+    heal: Math.ceil((max * p.heal) / 100),
+    energy: p.energy,
+    hits,
+  };
+}

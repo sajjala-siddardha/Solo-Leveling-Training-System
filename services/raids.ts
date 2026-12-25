@@ -1,4 +1,4 @@
-import { activeRelic } from "./relics.ts";
+import { activeRelic, captureRelic, cast } from "./relics.ts";
 import type { User, Stats } from "../types";
 import type { InventoryItem } from "./inventoryService";
 export const gates = [
@@ -87,8 +87,10 @@ export const gates = [
     "sense",
   ],
 ] as const;
-export type Move = "Strike" | "Guard" | "Burst" | "Legion" | "Elixir";
+export type Move = "Relic" | "Strike" | "Guard" | "Burst" | "Legion" | "Elixir";
 export type Run = {
+  relic?: ReturnType<typeof captureRelic>;
+  relicSpent?: boolean;
   gear?: InventoryItem[];
   allies?: number[];
   gate: number;
@@ -214,6 +216,7 @@ export function start(
   if (!unlocked(u, i) || (c.run && !c.run.result)) return u;
   const stats = build(u, bonus, date);
   const run: Run = {
+    relic: captureRelic(u),
     gear: bag?.filter((i) => Object.values(u.equipment).includes(i.id)),
     allies: [...c.squad],
     gate: i,
@@ -260,6 +263,11 @@ export function play(
     b = r.build,
     g = gates[r.gate],
     a = intent(r);
+  const special =
+    move === "Relic" && r.relic && !r.relicSpent
+      ? cast(r.relic, b.attack, b.max, r.allies?.length ?? 0)
+      : undefined;
+  if (move === "Relic" && !special) return unchanged;
   const potion = bag.find((x) => x.name === "Insight Elixir");
   if (
     (move === "Elixir" && (!potion || r.hp >= b.max)) ||
@@ -279,7 +287,14 @@ export function play(
           : move === "Guard"
             ? Math.ceil(b.attack * 0.25)
             : 0;
-  if (a.barrier && move !== "Burst" && move !== "Legion")
+  const restored = special ? Math.min(b.max - r.hp, special.heal) : 0;
+  const gained = special ? Math.min(5 - r.energy, special.energy) : 0;
+  if (special) {
+    r.relicSpent = true;
+    hit = special.damage;
+    r.hp += restored;
+  }
+  if (!special && a.barrier && move !== "Burst" && move !== "Legion")
     hit = Math.floor(hit / 2);
   if (move === "Elixir" && potion) {
     next = bag.filter((i) => i.id !== potion.id);
@@ -287,13 +302,16 @@ export function play(
   }
   r.energy = Math.min(
     5,
-    r.energy + { Strike: 1, Guard: 2, Burst: -3, Legion: -5, Elixir: 0 }[move],
+    r.energy +
+      { Relic: gained, Strike: 1, Guard: 2, Burst: -3, Legion: -5, Elixir: 0 }[
+        move
+      ],
   );
   r.enemy = Math.max(0, r.enemy - hit);
   r.turn++;
   r.rounds++;
   const loss =
-    r.enemy === 0 || move === "Elixir"
+    r.enemy === 0 || special || move === "Elixir"
       ? 0
       : move === "Guard"
         ? Math.ceil(a.damage * 0.15)
@@ -302,8 +320,14 @@ export function play(
     0,
     Math.min(b.max, r.hp - loss + (move === "Legion" ? b.heal : 0)),
   );
-  const msg =
-    move === "Elixir"
+  const msg = special
+    ? special.name +
+      " · " +
+      hit +
+      " damage" +
+      (restored ? " · +" + restored + " HP" : "") +
+      (gained ? " · +" + gained + " energy" : "")
+    : move === "Elixir"
       ? "Elixir consumed · restored health"
       : move +
         (critical ? " critical" : "") +
@@ -319,6 +343,7 @@ export function play(
   else if (!r.enemy) {
     if (r.room < 2) {
       r.room++;
+      r.relicSpent = false;
       r.turn = 0;
       r.enemy = enemyMax(r.gate, r.room);
       r.hp = Math.min(b.max, r.hp + Math.ceil(b.max * 0.18));

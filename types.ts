@@ -76,6 +76,7 @@ export interface Equipment {
 export interface User {
   notes?: string[];
   aura?: string;
+  relicLevels?: Record<string, number>;
   relic?: string;
   reflexBest?: number;
   studyStart?: number;

@@ -235,6 +235,31 @@ export default function Arena({
       f.body.position.z = -0.8 - i * 0.68;
       return f;
     });
+    const jewel = new T.Group();
+    hero.body.add(jewel);
+    jewel.position.set(-0.23, 1.26, 0.36);
+    jewel.rotation.y = -1.1;
+    if (run.relic) {
+      const color = run.relic.color;
+      part(jewel, 1, color, 0, 0, 0, 0.23, 0.36, 0.18, true);
+      part(jewel, 1, "#ffffff", 0, 0, 0.11, 0.09, 0.2, 0.05, true);
+      part(jewel, 4, color, 0, 0, 0.04, 0.22, 0.22, 0.22, true);
+      for (let i = 0; i < run.relic.level; i++) {
+        const angle = (i * Math.PI * 2) / run.relic.level;
+        part(
+          jewel,
+          1,
+          color,
+          0.22 * Math.sin(angle),
+          0.22 * Math.cos(angle),
+          0.05,
+          0.055,
+          0.085,
+          0.05,
+          true,
+        );
+      }
+    }
     const flash = part(scene, 1, aura, 1, 1, 1, 0.1, 0.1, 0.1, true);
     const resize = new ResizeObserver(() => {
       const w = root.clientWidth,
@@ -265,6 +290,11 @@ export default function Arena({
         Math.sin(Math.PI * Math.min(1, Math.max(0, v)));
       const hit = a?.move === "Elixir" ? 0 : wave(p * 1.96),
         counter = a && a.after.hp < a.before.hp ? wave((p - 0.49) * 2) : 0;
+      jewel.scale.setScalar(
+        1 +
+          (still ? 0 : 0.07 * Math.sin(t * 0.004)) +
+          (a?.move === "Relic" ? wave(p * 1.8) * 0.95 : 0),
+      );
       hero.body.rotation.z = run.result === "Defeat" ? 1.28 : 0;
       const dead =
         run.result === "Victory"
@@ -272,7 +302,10 @@ export default function Arena({
           : a && (a.after.room !== run.room || a.after.result === "Victory")
             ? Math.min(1, Math.max(0, (p - 0.28) * 3))
             : 0;
-      const dash = a?.move === "Guard" || a?.move === "Legion" ? 0 : hit;
+      const dash =
+        a?.move === "Relic" || a?.move === "Guard" || a?.move === "Legion"
+          ? 0
+          : hit;
       hero.body.position.x = hero.x + dash * 1.87 - counter * 0.29;
       hero.arm.rotation.x = 0.25 + hit * 1.47;
       boss.body.position.x = boss.x - 1.85 * counter + hit * 0.28;
@@ -280,7 +313,12 @@ export default function Arena({
       boss.body.rotation.z = -dead * 1.42 - hit * 0.16;
       allies.forEach((f, i) => {
         f.body.position.x =
-          f.x + (a?.move === "Legion" ? 3.6 : 0.44) * wave(p * 1.8 - i * 0.09);
+          f.x +
+          (a?.move === "Legion" ||
+          (a?.move === "Relic" && run.relic?.id === "night")
+            ? 3.6
+            : 0.44) *
+            wave(p * 1.8 - i * 0.09);
       });
       for (const f of [hero, boss, ...allies])
         f.body.position.y = still ? 0 : 0.035 * Math.sin(t * 0.003 + f.x);
@@ -308,6 +346,8 @@ export default function Arena({
   }, [
     run.gate,
     run.room,
+    run.relic?.id,
+    run.relic?.level,
     gear.map((g) => g.id).join(),
     squad.join(),
     still,

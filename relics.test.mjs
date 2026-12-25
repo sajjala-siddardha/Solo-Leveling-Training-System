@@ -41,3 +41,69 @@ assert.equal(stats(equipRelic(record, "spark")).initial, stats(u).initial + 1);
 console.log(
   "Relic unlocks, stats, frozen battle builds and reflex records passed",
 );
+
+import {
+  upgradeRelic,
+  upgradePrice,
+  relicLevel,
+  cast,
+} from "./services/relics.ts";
+import { play } from "./services/raids.ts";
+const poor = { ...sun, gold: 99 };
+assert.equal(upgradeRelic(poor, "sun", 1), poor);
+const rich = { ...active, gold: 1750 };
+assert.equal(upgradeRelic(rich, "night", 1), rich);
+let saved = rich;
+for (const [i, price] of [100, 250, 500, 900].entries()) {
+  assert.equal(upgradePrice(saved, "sun"), price);
+  const before = saved.gold;
+  saved = upgradeRelic(saved, "sun", i + 1);
+  assert.equal(saved.gold, before - price);
+  assert.equal(relicLevel(saved, "sun"), i + 2);
+  assert.equal(upgradeRelic(saved, "sun", i + 1), saved);
+}
+assert.equal(saved.gold, 0);
+assert.equal(saved.campaign.run.relic.level, 1);
+assert.equal(upgradeRelic(saved, "sun", 5), saved);
+assert.equal(relicLevel(saved, "night"), 1);
+const invoke = (x) => play(x, [], "Relic", date).user;
+const blank = start(u, 0, {}, date);
+assert.equal(invoke(blank), blank);
+for (const player of [
+  sun,
+  tide,
+  equipRelic(army, "night"),
+  equipRelic(record, "spark"),
+]) {
+  const hunter = start(player, 0, {}, date);
+  const r = hunter.campaign.run;
+  r.enemy = 1000;
+  r.turn = 2;
+  r.hp = 7;
+  const fx = cast(r.relic, r.build.attack, r.build.max, r.allies.length);
+  const outcome = invoke(hunter);
+  const after = outcome.campaign.run;
+  assert.equal(after.enemy, 1000 - fx.damage);
+  assert.equal(
+    after.hp,
+    7 + (player.relic === "tide" ? Math.ceil(r.build.max * 0.2) : 0),
+  );
+  assert.equal(after.energy, player.relic === "spark" ? 4 : r.energy);
+  assert.equal(fx.hits, player.relic === "night" ? 2 : 1);
+  assert.equal(invoke(outcome), outcome);
+  assert.ok(
+    cast({ ...r.relic, level: 5 }, r.build.attack, r.build.max, r.allies.length)
+      .damage > fx.damage,
+  );
+  r.enemy = 1;
+  assert.equal(invoke(hunter).campaign.run.relicSpent, false);
+  r.enemy = 1000;
+  r.hp = r.build.max - 1;
+  r.energy = 5;
+  const capped = invoke(hunter).campaign.run;
+  assert.equal(capped.energy, 5);
+  assert.equal(capped.hp, player.relic === "tide" ? r.build.max : r.hp);
+}
+console.log(
+  "All four casts, charges, room resets, caps, level snapshots and gold prices passed",
+);

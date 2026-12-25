@@ -1,4 +1,5 @@
-import { activeRelic } from "../services/relics";
+import { RelicEffect } from "./RelicEffect";
+import { activeRelic, cast } from "../services/relics";
 import { scout } from "../services/journey";
 const Arena = React.lazy(() =>
   import("./Arena").catch(() => ({ default: () => <></> })),
@@ -261,6 +262,9 @@ export function Raids({
         </div>
       </div>
     );
+    const special = r.relic
+      ? cast(r.relic, b.attack, b.max, r.allies?.length ?? 0)
+      : undefined;
     return (
       <section
         className="arena raid battle"
@@ -304,6 +308,9 @@ export function Raids({
               />
             </React.Suspense>
           )}
+          {clip?.move === "Relic" && r.relic && !still && (
+            <RelicEffect key={clip.id} run={r} />
+          )}
         </div>
         <div className="battleHeader">
           <div>
@@ -330,7 +337,9 @@ export function Raids({
           {bar("Enemy", r.enemy, enemyMax(r.gate, r.room), g[4])}
         </div>
         <p role="status" className={r.result ? "resultPanel" : ""}>
-          {clip ? clip.move + "…" : r.reward || r.log[0]}
+          {clip
+            ? (clip.move === "Relic" ? special?.name : clip.move) + "…"
+            : r.reward || r.log[0]}
         </p>
         <div className="party">
           {(r.gear || currentGear).find((i) => i.slot === "weapon")?.name ||
@@ -364,6 +373,32 @@ export function Raids({
                   : "Crit in " + (b.crit - (r.rounds % b.crit)) + " turns"}
               </small>
             </div>
+            {special && r.relic && (
+              <button
+                className="relicCast"
+                style={{ color: r.relic.color, borderColor: r.relic.color }}
+                disabled={!!clip || !!r.relicSpent}
+                onClick={() => fight("Relic")}
+              >
+                <strong>
+                  ◆ {r.relic.name} · Lv {r.relic.level} · {special.name}
+                </strong>
+                <span>
+                  {r.relicSpent
+                    ? "Spent · Recharges next room"
+                    : special.damage +
+                      " damage" +
+                      (special.hits > 1
+                        ? " over " + special.hits + " hits"
+                        : "") +
+                      (special.heal ? " · Heal up to " + special.heal : "") +
+                      (special.energy
+                        ? " · +" + special.energy + " energy"
+                        : "") +
+                      " · No counter"}
+                </span>
+              </button>
+            )}
             <div className="moves">
               {(["Strike", "Guard", "Burst", "Legion", "Elixir"] as Move[]).map(
                 (m, i) => (

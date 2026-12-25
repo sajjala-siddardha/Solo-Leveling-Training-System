@@ -1,0 +1,122 @@
+.forge {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid #54486a;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #231b34, #10192b);
+}
+.forge header {
+  margin-bottom: 10px;
+}
+.forge button {
+  background: #ffca71;
+  color: #201628;
+  font-weight: bold;
+  padding: 10px 18px;
+  border-radius: 9px;
+}
+.forge button:disabled {
+  background: #34374b;
+  color: #cbd3e6;
+}
+.forge [role="status"] {
+  color: #78f7cf;
+  margin-top: 8px;
+}
+.battle .relicCast {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px 16px;
+  margin: 8px 0;
+  border: 1px solid;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #211939, #0b1a34);
+  white-space: normal;
+}
+.relicCast span {
+  font-size: 13px;
+  color: #daedff;
+}
+.relicCast:disabled {
+  opacity: 0.65;
+}
+.battle svg.relicEffect {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  pointer-events: none;
+  overflow: hidden;
+  filter: drop-shadow(0 0 9px currentColor);
+}
+.rTrail {
+  stroke-dasharray: 1;
+  animation: relicDraw 0.78s ease-out both;
+}
+.rSun {
+  animation: solarBloom 0.98s 0.15s both;
+}
+.rRise {
+  animation: tideLift 0.91s ease-out both;
+}
+.rRing {
+  animation: relicRipple 0.84s 0.35s ease-out both;
+}
+@keyframes relicDraw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  52% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes solarBloom {
+  0% {
+    transform: scale(0.04);
+  }
+  45% {
+    opacity: 0.96;
+  }
+  100% {
+    transform: scale(1.32) rotate(45deg);
+    opacity: 0;
+  }
+}
+@keyframes tideLift {
+  0% {
+    transform: translateY(38px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-160px);
+    opacity: 0;
+  }
+}
+@keyframes relicRipple {
+  0% {
+    transform: scale(0.12);
+  }
+  100% {
+    transform: scale(1.55) rotate(60deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .relicEffect {
+    display: none;
+  }
+}

@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import type { User } from "../types";
 import {
   activeRelic,
+  upgradeRelic,
+  upgradePrice,
+  relicLevel,
+  power,
+  describePower,
   collection,
   equipRelic,
   finishTrial,
@@ -122,6 +127,9 @@ export function Vault({ u, date, save }: Props & { date: string }) {
   });
   const [day, select] = useState(27);
   const current = data[day];
+  const level = equipped ? relicLevel(u, equipped.id) : 1,
+    cost = equipped ? upgradePrice(u, equipped.id) : 0;
+  const [receipt, report] = useState("");
   return (
     <div className="relicVault">
       <section>
@@ -145,7 +153,10 @@ export function Vault({ u, date, save }: Props & { date: string }) {
                 style={{ color: r.color }}
                 disabled={!open}
                 aria-pressed={on}
-                onClick={() => save(equipRelic(u, on ? "" : r.id))}
+                onClick={() => {
+                  report("");
+                  save(equipRelic(u, on ? "" : r.id));
+                }}
               >
                 <svg viewBox="0 0 140 100" aria-hidden>
                   <g fill="none" stroke="currentColor">
@@ -175,7 +186,10 @@ export function Vault({ u, date, save }: Props & { date: string }) {
                     fill="none"
                   />
                 </svg>
-                <strong>{r.name}</strong>
+                <strong>
+                  {r.name} {open ? "· Lv " + relicLevel(u, r.id) : ""}
+                </strong>
+                <small>{power(r.id, 1).name}</small>
                 <span>{r.effect}</span>
                 <small>
                   {on
@@ -187,6 +201,55 @@ export function Vault({ u, date, save }: Props & { date: string }) {
               </button>
             );
           })}
+        </div>
+        <div className="forge">
+          <header>
+            <h3>Relic forge</h3>
+            <strong style={{ color: "#ffc463" }}>{u.gold} G</strong>
+          </header>
+          {equipped ? (
+            <>
+              <h3 style={{ color: equipped.color }}>
+                {power(equipped.id, level).name} · Lv {level}/5
+              </h3>
+              <p>{describePower(equipped.id, level)}</p>
+              <p>
+                Once per room · Ignores barriers and prevents a counterattack.
+                Upgrades improve the power for future runs.
+              </p>
+              {cost ? (
+                <>
+                  <p>Next level · {describePower(equipped.id, level + 1)}</p>
+                  <button
+                    disabled={u.gold < cost}
+                    onClick={() => {
+                      const next = upgradeRelic(u, equipped.id, level);
+                      if (next !== u) {
+                        save(next);
+                        report(
+                          equipped.name +
+                            " upgraded to level " +
+                            (level + 1) +
+                            " · Spent " +
+                            cost +
+                            " G",
+                        );
+                      }
+                    }}
+                  >
+                    {u.gold < cost
+                      ? "Need " + (cost - u.gold) + " more gold"
+                      : "Upgrade for " + cost + " G"}
+                  </button>
+                </>
+              ) : (
+                <strong>Maximum level reached</strong>
+              )}
+              <div role="status">{receipt}</div>
+            </>
+          ) : (
+            <p>Equip a relic above to preview and upgrade its power.</p>
+          )}
         </div>
       </section>
       <Trial u={u} save={save} />
